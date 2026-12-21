@@ -17,6 +17,8 @@
     let currentUserRole = null;
     let providerModelPreferences = {};
     const convMessages = { left: [], right: [] };
+    const pendingTypedMessages = new Map();
+    let pendingMessageSeq = 0;
     const convLiveState = {
         left: createLiveState(),
         right: createLiveState(),
@@ -574,11 +576,31 @@
         
         socket.on('session_new_message', (msg) => {
             if (!msg || !currentSessionId) return;
+            if (msg.session_id && msg.session_id !== currentSessionId) return;
             const panel = msg.panel || 'left';
             const otherSide = panel === 'left' ? 'right' : 'left';
-            
-            createConvBubble(panel, msg.source_text || '', 'original', false, msg.timestamp);
-            createConvBubble(otherSide, msg.translated_text || '', 'translated', false, msg.timestamp);
+            const index = Number.isInteger(msg.message_index) ? msg.message_index : null;
+            createConvBubble(panel, msg.source_text || '', 'original', false, msg.timestamp, null, index);
+            createConvBubble(otherSide, msg.translated_text || '', 'translated', false, msg.timestamp, null, index);
+        });
+
+        socket.on('session_message_updated', (payload) => {
+            if (!payload || payload.session_id !== currentSessionId) return;
+            const index = Number(payload.index);
+            if (!Number.isInteger(index) || !payload.message) return;
+            closeMessageMenu();
+            updateMessageBubbles(index, payload.message);
+            syncConversationContextFromServer();
+        });
+
+        socket.on('session_message_deleted', (payload) => {
+            if (!payload || !currentSessionId) return;
+            if (payload.session_id && payload.session_id !== currentSessionId) return;
+            const index = Number(payload.index);
+            if (!Number.isInteger(index)) return;
+            closeMessageMenu();
+            removeMessageBubbles(index);
+            syncConversationContextFromServer();
         });
     }
 
@@ -2549,7 +2571,7 @@
     // Saving a locally produced translation: the socket handler normally does
     // this, but a client-side provider never reaches the server.
     async function persistClientTranslation({ side, text, result, srcLang, tgtLang }) {
-        if (!currentSessionId || !result?.success) return;
+        if (!currentSessionId || !result?.success) return null;
         const payload = {
             source_text: text,
             translated_text: result.translated_text || '',
@@ -2562,12 +2584,20 @@
             timestamp: new Date().toISOString(),
         };
         try {
-            await fetch(`/api/sessions/${currentSessionId}/messages`, {
+            const res = await fetch(`/api/sessions/${currentSessionId}/messages`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             });
-        } catch (e) { /* local history still shows it; the write is best-effort */ }
+            if (!res.ok) return null;
+            const data = await res.json().catch(() => ({}));
+            if (Number.isInteger(data.message_index)) return { message_index: data.message_index };
+            if (Number.isInteger(data.message_count)) return { message_index: data.message_count - 1 };
+            return null;
+        } catch (e) {
+            // Local history still shows it; the write is best-effort.
+            return null;
+        }
     }
 
     async function translateInBrowser({ side, text, srcLang, tgtLang, model, live, requestId }) {
@@ -2609,6 +2639,7 @@
             result.translated_text = translated.replace(/__GLOSS_\d+__/g, '').trim();
         }
 
+        const persisted = await persistClientTranslation({ side, text, result, srcLang, tgtLang });
         await handleSocketTranslation({
             ...result,
             panel: side,
@@ -2618,8 +2649,10 @@
             live_mode: !!live,
             interim: false,
             request_id: requestId,
+            message_index: persisted && Number.isInteger(persisted.message_index)
+                ? persisted.message_index
+                : undefined,
         });
-        await persistClientTranslation({ side, text, result, srcLang, tgtLang });
         return result;
     }
 
@@ -2811,7 +2844,7 @@
         if (!bubble || !container.contains(bubble)) {
             bubble = createConvBubble(side, text, type, isLive);
             state[key] = bubble;
-            return;
+            return bubble;
         }
 
         const body = bubble.querySelector('.msg-text');
@@ -2828,6 +2861,7 @@
         bubble.classList.toggle('live', !!isLive);
         bubble.classList.toggle('is-translating', !!isTranslating);
         mirrorToPresentation(side, text);
+        return bubble;
     }
 
     async function sendConvMessage(side) {
@@ -2876,16 +2910,17 @@
         if (effectiveEngine === 'llm' && isClientSideProvider(effectiveProvider)) {
             // No socket round trip: the model runs in this tab.
             input.value = '';
-            addConvBubble(side, text, 'original');
-            addConvBubble(otherSide, 'Translating...', 'translated');
-            const pending = document.getElementById(`conv${cap(otherSide)}Messages`)
-                ?.querySelector('.conv-message.translated:last-child');
+            const sourceBubble = addConvBubble(side, text, 'original');
+            const pending = addConvBubble(otherSide, 'Translating...', 'translated');
             if (pending) pending.classList.add('is-translating');
+            const pendingId = `msg-${Date.now()}-${++pendingMessageSeq}`;
+            pendingTypedMessages.set(pendingId, { sourceBubble, side });
             void translateInBrowser({
                 side, text, srcLang, tgtLang,
                 model: effectiveModel || getProviderModelPreference(effectiveProvider),
-                live: false, requestId: 0,
+                live: false, requestId: pendingId,
             }).finally(() => {
+                pendingTypedMessages.delete(pendingId);
                 if (pending) pending.remove();
             });
             return;
@@ -2897,9 +2932,10 @@
             return;
         }
 
-        addConvBubble(side, text, 'original');
+        const sourceBubble = addConvBubble(side, text, 'original');
+        const pendingId = `msg-${Date.now()}-${++pendingMessageSeq}`;
+        pendingTypedMessages.set(pendingId, { sourceBubble, side });
 
-        
         const apiKey = window.llmAPIManager ? window.llmAPIManager.getApiKey(provider) : '';
         const apiKeySource = window.llmAPIManager ? window.llmAPIManager.getApiKeyPriority() : 'client';
         socket.emit('translate', {
@@ -2911,6 +2947,7 @@
             session_id: currentSessionId,   
             api_key: apiKey,
             api_key_source: apiKeySource,
+            request_id: pendingId,
             ai_auto_correct: getAIAutoCorrectSetting(),
             context: getContextPayload(tgtLang),
             glossary_mode: getGlossaryMode(),
@@ -2944,7 +2981,7 @@
                 translatedText = window.llmAPIManager.postProcessTranslation(translatedText);
             }
 
-            upsertLiveBubble(
+            const targetBubble = upsertLiveBubble(
                 otherSide,
                 'translated',
                 translatedText,
@@ -2969,6 +3006,13 @@
             }
 
             if (!effectiveResult.interim) {
+                const messageIndex = Number.isInteger(effectiveResult.message_index)
+                    ? effectiveResult.message_index
+                    : null;
+                if (messageIndex !== null && effectiveResult.success) {
+                    finalizeMessageBubble(state.sourceBubble, messageIndex);
+                    finalizeMessageBubble(state.targetBubble || targetBubble, messageIndex);
+                }
                 if (state.sourceBubble) state.sourceBubble.classList.remove('live');
                 if (state.targetBubble) state.targetBubble.classList.remove('live');
                 state.sourceBubble = null;
@@ -3005,20 +3049,36 @@
             if (window.llmAPIManager) {
                 translated = window.llmAPIManager.postProcessTranslation(translated);
             }
-            addConvBubble(otherSide, translated, 'translated');
+            const messageIndex = Number.isInteger(effectiveResult.message_index)
+                ? effectiveResult.message_index
+                : null;
+            const pending = pendingTypedMessages.get(effectiveResult.request_id);
+            if (pending) pendingTypedMessages.delete(effectiveResult.request_id);
+            const targetBubble = createConvBubble(
+                otherSide, translated, 'translated', false,
+                effectiveResult.timestamp || null, null, messageIndex
+            );
+            if (messageIndex !== null) {
+                finalizeMessageBubble(
+                    pending?.sourceBubble || lastOpenBubble(panel, 'original'),
+                    messageIndex
+                );
+                finalizeMessageBubble(targetBubble, messageIndex);
+            }
             maybeAutoSpeakTranslation(otherSide, translated);
             announceTranslation(otherSide, effectiveResult.original_text || '', translated);
             // The server already persists successful non-interim translations to
             // the session (session_manager.add_message), so the client must NOT
             // POST here again or every message would be duplicated in history.
         } else {
+            if (effectiveResult.request_id) pendingTypedMessages.delete(effectiveResult.request_id);
             addConvBubble(otherSide, `Error: ${effectiveResult.error}`, 'translated');
             // Errors are intentionally not persisted to session history.
         }
     }
 
     function addConvBubble(side, text, type) {
-        createConvBubble(side, text, type, false);
+        return createConvBubble(side, text, type, false);
     }
 
     function createConvBubble(side, text, type, isLive, timestamp = null, langCode = null,
@@ -3026,11 +3086,13 @@
         const container = document.getElementById(`conv${cap(side)}Messages`);
         const bubble = document.createElement('div');
         bubble.className = `conv-message ${type}`;
+        bubble.dataset.side = side;
+        bubble.dataset.kind = type;
         // Which stored message this bubble shows, so it can be edited/deleted.
-        if (messageIndex !== null && messageIndex !== undefined) {
-            bubble.dataset.messageIndex = String(messageIndex);
-            bubble.dataset.side = side;
-            bubble.dataset.kind = type;
+        const storedIndex = Number.isInteger(messageIndex) && messageIndex >= 0 ? messageIndex : null;
+        if (storedIndex !== null) {
+            bubble.dataset.messageIndex = String(storedIndex);
+            if (!isLive) bubble.dataset.finalized = 'true';
         }
         if (isLive) {
             bubble.classList.add('live');
@@ -3054,6 +3116,24 @@
         }
         bubble.appendChild(body);
         bubble.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'msg-actions';
+        const actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.className = 'msg-action-btn';
+        actionBtn.title = 'Message actions';
+        actionBtn.setAttribute('aria-label', 'Message actions');
+        actionBtn.innerHTML = window.Icons ? window.Icons.svg('more', { size: 16 }) : '\u2026';
+        actionBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (!isMessageManageable(bubble)) return;
+            const rect = actionBtn.getBoundingClientRect();
+            showMessageMenu(bubble, rect.left, rect.bottom + 4);
+        });
+        actions.appendChild(actionBtn);
+        bubble.appendChild(actions);
+
         container.appendChild(bubble);
         container.scrollTop = container.scrollHeight;
         if (type === 'translated') mirrorToPresentation(side, text);
@@ -3077,40 +3157,86 @@
         return Number.isInteger(value) ? value : null;
     }
 
-    // A bubble created during this session has no index until the server stores
-    // it, so match it against the saved transcript by text and side.
-    async function resolveMessageIndex(bubble) {
-        const known = messageIndexFor(bubble);
-        if (known !== null) return known;
-        if (!currentSessionId) return null;
-        const body = bubble.querySelector('.msg-text');
-        const text = body ? body.textContent : '';
-        const side = bubble.dataset.side || 'left';
-        const kind = bubble.dataset.kind === 'translated' ? 'translated' : 'original';
-        try {
-            const res = await fetch(`/api/sessions/${currentSessionId}`);
-            if (!res.ok) return null;
-            const data = await res.json();
-            const messages = data.messages || [];
-            const field = kind === 'original' ? 'source_text' : 'translated_text';
-            for (let i = messages.length - 1; i >= 0; i -= 1) {
-                const msg = messages[i];
-                if ((msg.panel || 'left') !== side) continue;
-                if ((msg[field] || '') !== text) continue;
-                bubble.dataset.messageIndex = String(i);
-                bubble.dataset.side = side;
-                bubble.dataset.kind = kind;
-                return i;
-            }
-        } catch (e) {
-            return null;
-        }
-        return null;
+    function isMessageManageable(bubble) {
+        return !!bubble
+            && !!currentSessionId
+            && bubble.dataset.finalized === 'true'
+            && messageIndexFor(bubble) !== null
+            && !bubble.classList.contains('live')
+            && !bubble.classList.contains('is-translating')
+            && !bubble.classList.contains('editing');
     }
 
-    async function refreshCurrentMessages() {
+    function finalizeMessageBubble(bubble, index) {
+        if (!bubble) return;
+        const value = Number(index);
+        if (Number.isInteger(value) && value >= 0) {
+            bubble.dataset.messageIndex = String(value);
+            bubble.dataset.finalized = 'true';
+        }
+        bubble.classList.remove('live', 'is-translating');
+    }
+
+    function lastOpenBubble(side, kind) {
+        const container = document.getElementById(`conv${cap(side)}Messages`);
+        if (!container) return null;
+        const cls = kind === 'translated' ? 'translated' : 'original';
+        const bubbles = container.querySelectorAll(
+            `.conv-message.${cls}:not([data-finalized="true"])`
+        );
+        return bubbles.length ? bubbles[bubbles.length - 1] : null;
+    }
+
+    function updateMessageBubbles(index, message) {
+        if (!message) return;
+        document.querySelectorAll(`.conv-message[data-message-index="${index}"]`)
+            .forEach((bubble) => {
+                if (bubble.classList.contains('editing')) return;
+                const body = bubble.querySelector('.msg-text');
+                if (!body) return;
+                const kind = bubble.dataset.kind === 'translated' ? 'translated' : 'original';
+                const value = kind === 'translated' ? message.translated_text : message.source_text;
+                if (value === undefined) return;
+                const text = value || '';
+                if (body.textContent !== text) {
+                    body.textContent = text;
+                    bubble.classList.add('updating');
+                    setTimeout(() => bubble.classList.remove('updating'), 160);
+                }
+                finalizeMessageBubble(bubble, index);
+            });
+    }
+
+    function removeMessageBubbles(index) {
+        document.querySelectorAll(`.conv-message[data-message-index="${index}"]`)
+            .forEach((bubble) => bubble.remove());
+        document.querySelectorAll('.conv-message[data-message-index]').forEach((bubble) => {
+            const current = messageIndexFor(bubble);
+            if (current !== null && current > index) {
+                bubble.dataset.messageIndex = String(current - 1);
+            }
+        });
+    }
+
+    function syncConversationContextFromServer() {
         if (!currentSessionId) return;
-        await restoreSessionMessages(currentSessionId);
+        const sessionId = currentSessionId;
+        fetch(`/api/sessions/${sessionId}`)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (data && currentSessionId === sessionId) {
+                    seedConversationContextFromMessages(data.messages || []);
+                }
+            })
+            .catch(() => {});
+    }
+
+    function syncMessageFromSessionPayload(sessionData, index) {
+        const messages = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
+        if (index >= 0 && index < messages.length) {
+            updateMessageBubbles(index, messages[index]);
+        }
+        seedConversationContextFromMessages(messages);
     }
 
     async function copyMessageText(text) {
@@ -3122,52 +3248,147 @@
         }
     }
 
-    async function editMessage(bubble) {
-        const index = await resolveMessageIndex(bubble);
-        if (index === null || !currentSessionId) return;
-        const body = bubble.querySelector('.msg-text');
-        const kind = bubble.dataset.kind === 'translated' ? 'translation' : 'original';
-        const current = body ? body.textContent : '';
-        const edited = window.prompt(`Edit the ${kind} text:`, current);
-        if (edited === null) return;
-        const text = edited.trim();
-        if (!text || text === current) return;
-        const payload = kind === 'translation'
-            ? { translated_text: text }
-            : { source_text: text };
-        try {
-            const res = await fetch(
-                `/api/sessions/${currentSessionId}/messages/${index}`,
-                { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(payload) });
-            if (!res.ok) {
-                const detail = await res.json().catch(() => ({}));
-                throw new Error(detail.error || `HTTP ${res.status}`);
-            }
-            await refreshCurrentMessages();
-            announce('Message updated');
-        } catch (e) {
-            announce(`Could not update the message: ${e.message}`, { priority: 'assertive' });
+    function editMessage(bubble) {
+        if (!isMessageManageable(bubble)) {
+            showToast('Wait until the message finishes updating before editing it.', 'info', 3000);
+            return;
         }
+        const index = messageIndexFor(bubble);
+        const body = bubble.querySelector('.msg-text');
+        if (index === null || !currentSessionId || !body || bubble.querySelector('.msg-editor')) return;
+
+        const kind = bubble.dataset.kind === 'translated' ? 'translation' : 'original';
+        const current = body.textContent || '';
+        bubble.classList.add('editing');
+
+        const editor = document.createElement('div');
+        editor.className = 'msg-editor';
+        const textarea = document.createElement('textarea');
+        textarea.className = 'msg-edit-input';
+        textarea.value = current;
+        textarea.rows = Math.max(1, Math.min(6, current.split('\n').length || 1));
+        textarea.setAttribute('aria-label', `Edit ${kind} text`);
+
+        const actions = document.createElement('div');
+        actions.className = 'msg-edit-actions';
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'btn-primary';
+        saveBtn.textContent = 'Save';
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-secondary';
+        cancelBtn.textContent = 'Cancel';
+        actions.append(saveBtn, cancelBtn);
+        editor.append(textarea, actions);
+
+        body.style.display = 'none';
+        body.parentNode.insertBefore(editor, body.nextSibling);
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+        const closeEditor = () => {
+            editor.remove();
+            body.style.display = '';
+            bubble.classList.remove('editing');
+        };
+
+        const save = async () => {
+            if (saveBtn.disabled) return;
+            const text = textarea.value.trim();
+            if (!text) {
+                showToast('A message cannot be empty.', 'warning', 3000);
+                textarea.focus();
+                return;
+            }
+            if (text === current) {
+                closeEditor();
+                return;
+            }
+            saveBtn.disabled = true;
+            cancelBtn.disabled = true;
+            const payload = kind === 'translation'
+                ? { translated_text: text }
+                : { source_text: text };
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (socket && socket.id) headers['X-Socket-Id'] = socket.id;
+                const res = await fetch(
+                    `/api/sessions/${currentSessionId}/messages/${index}`,
+                    {
+                        method: 'PUT',
+                        headers,
+                        body: JSON.stringify(payload),
+                    }
+                );
+                if (!res.ok) {
+                    const detail = await res.json().catch(() => ({}));
+                    throw new Error(detail.error || `HTTP ${res.status}`);
+                }
+                const sessionData = await res.json().catch(() => null);
+                closeEditor();
+                if (sessionData && Array.isArray(sessionData.messages)) {
+                    syncMessageFromSessionPayload(sessionData, index);
+                } else {
+                    updateMessageBubbles(index, kind === 'translation'
+                        ? { translated_text: text }
+                        : { source_text: text });
+                }
+                announce('Message updated');
+            } catch (e) {
+                saveBtn.disabled = false;
+                cancelBtn.disabled = false;
+                announce(`Could not update the message: ${e.message}`, { priority: 'assertive' });
+                showToast(`Could not update the message: ${e.message}`, 'error', 5000);
+            }
+        };
+
+        saveBtn.addEventListener('click', (event) => { event.stopPropagation(); void save(); });
+        cancelBtn.addEventListener('click', (event) => { event.stopPropagation(); closeEditor(); });
+        textarea.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeEditor();
+            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                void save();
+            }
+        });
     }
 
     async function deleteMessage(bubble) {
-        const index = await resolveMessageIndex(bubble);
+        if (!isMessageManageable(bubble)) {
+            showToast('Wait until the message finishes updating before deleting it.', 'info', 3000);
+            return;
+        }
+        const index = messageIndexFor(bubble);
         if (index === null || !currentSessionId) return;
-        if (!window.confirm('Delete this message? This also removes its translation.')) {
+        if (!window.confirm('Delete this message? This removes both the original and its translation.')) {
             return;
         }
         try {
+            const headers = {};
+            if (socket && socket.id) headers['X-Socket-Id'] = socket.id;
             const res = await fetch(
-                `/api/sessions/${currentSessionId}/messages/${index}`, { method: 'DELETE' });
+                `/api/sessions/${currentSessionId}/messages/${index}`,
+                { method: 'DELETE', headers }
+            );
             if (!res.ok) {
                 const detail = await res.json().catch(() => ({}));
                 throw new Error(detail.error || `HTTP ${res.status}`);
             }
-            await refreshCurrentMessages();
+            const sessionData = await res.json().catch(() => null);
+            closeMessageMenu();
+            removeMessageBubbles(index);
+            if (sessionData && Array.isArray(sessionData.messages)) {
+                seedConversationContextFromMessages(sessionData.messages);
+            } else {
+                syncConversationContextFromServer();
+            }
             announce('Message deleted');
         } catch (e) {
             announce(`Could not delete the message: ${e.message}`, { priority: 'assertive' });
+            showToast(`Could not delete the message: ${e.message}`, 'error', 5000);
         }
     }
 
@@ -3195,20 +3416,26 @@
         const body = bubble.querySelector('.msg-text');
         const text = body ? body.textContent : '';
 
-        const add = (label, handler, disabled) => {
+        const add = (label, handler, disabled, title) => {
             const item = document.createElement('button');
             item.type = 'button';
             item.className = 'msg-menu-item';
             item.textContent = label;
             item.disabled = !!disabled;
+            if (title) item.title = title;
             item.addEventListener('click', () => { closeMessageMenu(); handler(); });
             menu.appendChild(item);
+            return item;
         };
 
-        const editable = !!currentSessionId;
+        const manageable = isMessageManageable(bubble);
+        const updating = bubble.classList.contains('live') || bubble.classList.contains('is-translating');
+        const manageHint = updating
+            ? 'Wait until the message finishes updating'
+            : 'Select a saved session message to manage';
         add('Copy message', () => copyMessageText(text), !text);
-        add('Edit\u2026', () => editMessage(bubble), !editable);
-        add('Delete', () => deleteMessage(bubble), !editable);
+        add('Edit\u2026', () => editMessage(bubble), !manageable, manageable ? '' : manageHint);
+        add('Delete', () => deleteMessage(bubble), !manageable, manageable ? '' : manageHint);
         add('Read aloud', () => speakMessage(bubble), !text);
         return menu;
     }

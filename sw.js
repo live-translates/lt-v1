@@ -12,7 +12,7 @@
  *
  * Bump VERSION whenever static assets change so browsers pick up the new files.
  */
-const VERSION = 'v1.1.4';
+const VERSION = 'v1.1.5';
 const CACHE_NAME = `lt-v1-${VERSION}`;
 const SCOPE_ROOT = new URL('./', self.location.href).href;
 

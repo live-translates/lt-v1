@@ -1265,7 +1265,99 @@ textarea {
     cursor: default;
 }
 
+/* Per-message actions are only offered once a message is finalized. */
+.msg-actions {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: none;
+    opacity: 0.45;
+    transition: opacity var(--transition-fast);
+}
+
+.conv-message[data-finalized="true"] {
+    padding-right: 34px;
+}
+
+.conv-message[data-finalized="true"] .msg-actions {
+    display: block;
+}
+
+.conv-message[data-finalized="true"]:hover .msg-actions,
+.conv-message[data-finalized="true"]:focus-within .msg-actions {
+    opacity: 1;
+}
+
+.conv-message.editing .msg-actions {
+    display: none;
+}
+
+.msg-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.msg-action-btn:hover,
+.msg-action-btn:focus-visible {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+    border-color: var(--border-color);
+}
+
+.msg-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.msg-edit-input {
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 10px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font: inherit;
+    line-height: 1.45;
+    resize: vertical;
+}
+
+.msg-edit-input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+}
+
+.msg-edit-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.msg-edit-actions button {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+}
+
+@media (hover: none) {
+    .conv-message[data-finalized="true"] .msg-actions {
+        opacity: 0.8;
+    }
+}
+
 .conv-message {
+    position: relative;
     max-width: 90%;
     padding: 10px 12px;
     border-radius: var(--radius-lg);

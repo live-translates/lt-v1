@@ -772,7 +772,11 @@
             session.messages.push(message);
             session.updated_at = nowISO();
             if (!persistSessionStore(store)) return storageFullResponse();
-            return jsonResponse({ success: true, message_count: session.messages.length });
+            return jsonResponse({
+                success: true,
+                message_count: session.messages.length,
+                message_index: session.messages.length - 1,
+            });
         }
 
         match = route.match(/^\/api\/sessions\/([^/]+)\/messages\/(\d+)$/);
@@ -1418,11 +1422,13 @@
     }
 
     function persistSocketTranslation(data, result) {
-        if (!result || !result.success || data.interim || !data.session_id) return;
+        if (!result || !result.success || data.interim || !data.session_id) {
+            return Promise.resolve(null);
+        }
         const engine = result.engine || (data.engine === 'libretranslate'
             ? 'libretranslate'
             : 'llm:' + (data.provider || ''));
-        window.fetch(`/api/sessions/${encodeURIComponent(data.session_id)}/messages`, {
+        return window.fetch(`/api/sessions/${encodeURIComponent(data.session_id)}/messages`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1436,7 +1442,14 @@
                 offset_ms: data.offset_ms === undefined ? null : data.offset_ms,
                 timestamp: new Date().toISOString(),
             }),
-        }).catch(() => {});
+        })
+            .then((response) => (response && response.ok ? response.json() : null))
+            .then((body) => {
+                if (body && Number.isInteger(body.message_index)) return body.message_index;
+                if (body && Number.isInteger(body.message_count)) return body.message_count - 1;
+                return null;
+            })
+            .catch(() => null);
     }
 
     function webllmModelId(settings) {
@@ -1526,8 +1539,11 @@
                 if (fallback) effective = fallback;
             }
             if (!effective) effective = { success: false, error: 'Translation failed.' };
+            const messageIndex = await persistSocketTranslation(data, effective);
+            if (messageIndex !== null) {
+                effective = Object.assign({}, effective, { message_index: messageIndex });
+            }
             emitTranslationResult(effective, data);
-            persistSocketTranslation(data, effective);
         };
 
         if (isBrowserEngine) {
@@ -1563,9 +1579,12 @@
                 context: Array.isArray(data.context) ? data.context : [],
                 glossaryTerms: terms,
                 aiAutoCorrect: data.ai_auto_correct !== false,
-            }).then((result) => {
-                emitTranslationResult(result, data);
-                persistSocketTranslation(data, result);
+            }).then(async (result) => {
+                const messageIndex = await persistSocketTranslation(data, result);
+                const emitted = messageIndex !== null
+                    ? Object.assign({}, result, { message_index: messageIndex })
+                    : result;
+                emitTranslationResult(emitted, data);
             }).catch((error) => {
                 emitTranslationResult({
                     success: false,
