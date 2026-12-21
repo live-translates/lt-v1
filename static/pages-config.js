@@ -4,7 +4,7 @@
  * Loaded before pages-remote.js, pages-backend.js and app.js.
  */
 window.LT_PAGES_MODE = true;
-window.LT_PAGES_ASSET_VERSION = "v1.1.9";
+window.LT_PAGES_ASSET_VERSION = "v1.1.14";
 window.LT_PAGES_DEFAULT_SETTINGS = {
     "ai_auto_correct": true,
     "force_offline": false,
@@ -44,6 +44,10 @@ window.LT_PAGES_DEFAULT_SETTINGS = {
     "speaker_left_name": "Speaker 1",
     "speaker_right_name": "Speaker 2",
     "stt_diarization": false,
+    "presentation_targets": {
+        "left": [],
+        "right": []
+    },
     "tts_auto_speak": false,
     "libretranslate_url": "",
     "libretranslate_api_key": "",
@@ -61,7 +65,7 @@ window.LT_PAGES_CONFIG = {
     "translation": {
         "default_source_language": "en",
         "default_target_language": "ja",
-        "simultaneous_targets_limit": 5,
+        "simultaneous_targets_limit": 12,
         "available_languages": [
             {
                 "code": "auto",
@@ -661,7 +665,7 @@ window.LT_PAGES_CONFIG = {
     "current_user": null,
     "pages": {
         "edition": "github-pages",
-        "asset_version": "v1.1.9",
+        "asset_version": "v1.1.14",
         "storage": "browser",
         "notes": "Static GitHub Pages edition. In-browser capabilities and user-configured servers work from the browser; Live Translate server-only capabilities are locked."
     }

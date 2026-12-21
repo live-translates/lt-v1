@@ -1312,7 +1312,7 @@
             });
             return jsonResponse(result, result.success ? 200 : 502);
         }
-        if (route === '/api/translate' || route === '/api/translate/multi' || route === '/api/detect') {
+        if (route === '/api/translate' || route === '/api/detect') {
             return lockedResponse('The server translation API');
         }
         if (route === '/api/qr') {
@@ -1439,22 +1439,24 @@
         const engine = result.engine || (data.engine === 'libretranslate'
             ? 'libretranslate'
             : 'llm:' + (data.provider || ''));
+        const message = {
+            source_text: data.text || '',
+            translated_text: result.translated_text || '',
+            translated_phonetic: result.translated_phonetic || '',
+            source_phonetic: result.source_phonetic || '',
+            source_language: data.source_language || '',
+            target_language: data.target_language || '',
+            engine,
+            panel: data.panel || 'left',
+            speaker: data.panel || 'left',
+            offset_ms: data.offset_ms === undefined ? null : data.offset_ms,
+            timestamp: new Date().toISOString(),
+        };
+        if (data.utterance_id) message.utterance_id = String(data.utterance_id);
         return window.fetch(`/api/sessions/${encodeURIComponent(data.session_id)}/messages`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                source_text: data.text || '',
-                translated_text: result.translated_text || '',
-                translated_phonetic: result.translated_phonetic || '',
-                source_phonetic: result.source_phonetic || '',
-                source_language: data.source_language || '',
-                target_language: data.target_language || '',
-                engine,
-                panel: data.panel || 'left',
-                speaker: data.panel || 'left',
-                offset_ms: data.offset_ms === undefined ? null : data.offset_ms,
-                timestamp: new Date().toISOString(),
-            }),
+            body: JSON.stringify(message),
         })
             .then((response) => (response && response.ok ? response.json() : null))
             .then((body) => {

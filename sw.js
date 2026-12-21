@@ -12,7 +12,7 @@
  *
  * Bump VERSION whenever static assets change so browsers pick up the new files.
  */
-const VERSION = 'v1.1.9';
+const VERSION = 'v1.1.14';
 const CACHE_NAME = `lt-v1-${VERSION}`;
 const SCOPE_ROOT = new URL('./', self.location.href).href;
 
@@ -23,6 +23,8 @@ const PRECACHE_URLS = [
   `static/style.css?v=${VERSION}`,
   `static/pages.css?v=${VERSION}`,
   `static/icons.js?v=${VERSION}`,
+  `static/i18n-data.js?v=${VERSION}`,
+  `static/i18n.js?v=${VERSION}`,
   `static/phonetics-kanji.js?v=${VERSION}`,
   `static/phonetics.js?v=${VERSION}`,
   `static/api-manager.js?v=${VERSION}`,

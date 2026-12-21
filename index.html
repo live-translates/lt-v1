@@ -2,7 +2,7 @@
 <html lang="en" data-lt-require-auth="false">
 <head>
     <meta charset="UTF-8">
-    <meta name="lt-asset-version" content="v1.1.9">
+    <meta name="lt-asset-version" content="v1.1.14">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Live Translate – Real-Time Voice & Text Translator</title>
     <meta name="description" content="Free, open-source real-time translation in your browser: dual-panel voice and text chat with speech-to-text, glossaries, and on-device WebLLM or your own LLM.">
@@ -32,14 +32,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Live Translate">
-    <link rel="manifest" href="manifest.json?v=v1.1.9">
+    <link rel="manifest" href="manifest.json?v=v1.1.14">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="static/icons/favicon.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="static/icons/favicon-32x32.png?v=v1.1.9">
-    <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png?v=v1.1.9">
-    <link rel="stylesheet" href="static/style.css?v=v1.1.9">
-    <link rel="stylesheet" href="static/pages.css?v=v1.1.9">
-    <script defer src="static/pwa.js?v=v1.1.9"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="static/icons/favicon-32x32.png?v=v1.1.14">
+    <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png?v=v1.1.14">
+    <link rel="stylesheet" href="static/style.css?v=v1.1.14">
+    <link rel="stylesheet" href="static/pages.css?v=v1.1.14">
+    <script defer src="static/pwa.js?v=v1.1.14"></script>
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -204,6 +204,7 @@
             <span class="app-subtitle"></span>
         </div>
         <div class="header-right">
+            <div class="ui-language-picker" data-ui-language-picker></div>
             <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle menu" aria-expanded="false" aria-controls="headerMenu" title="Menu"><span data-icon="menu" data-icon-size="20"></span></button>
             <nav class="header-menu" id="headerMenu" aria-label="Main menu">
                 <label class="header-toggle">
@@ -446,6 +447,17 @@
                         <span data-icon="refresh"></span> Reset All Settings to Defaults
                     </button>
                     <span class="settings-reset-info">This will reset all your preferences, API keys, and voice settings.</span>
+                </div>
+
+                <div class="settings-card settings-card-language">
+                    <div class="section-title-inline section-title-card">
+                        <h3>Interface Language</h3>
+                    </div>
+                    <p class="settings-desc">Choose the language used for buttons, menus, and settings.</p>
+                    <div class="setting-row">
+                        <label>Language</label>
+                        <div class="ui-language-picker" data-ui-language-picker></div>
+                    </div>
                 </div>
 
                 
@@ -830,34 +842,37 @@
         <div class="presentation-topbar">
             <div class="presentation-topbar-left">
                 <span class="presentation-badge"><span data-icon="present"></span> Presentation Mode</span>
-                <span class="presentation-panel-label">Show translation from</span>
-                <div class="presentation-panel-buttons" role="group" aria-label="Choose which translation to present">
-                    <button class="presentation-panel-btn active" id="presentationPanelLeft" data-panel="left">Left panel</button>
-                    <button class="presentation-panel-btn" id="presentationPanelRight" data-panel="right">Right panel</button>
+                <span class="presentation-panel-label">Translate from</span>
+                <div class="presentation-panel-buttons" role="group" aria-label="Choose which speaker to present">
+                    <button class="presentation-panel-btn active" id="presentationSpeakerLeft" data-speaker="left">Left speaker</button>
+                    <button class="presentation-panel-btn" id="presentationSpeakerRight" data-speaker="right">Right speaker</button>
                 </div>
                 <button class="btn-secondary presentation-mic-btn" id="presentationMicBtn" title="Enable the microphone"><span data-icon="mic"></span> Enable Mic</button>
             </div>
             <button class="btn-secondary" id="presentationExit"><span data-icon="close"></span> Exit</button>
         </div>
+        <div class="presentation-targets" id="presentationTargets" role="group" aria-label="Languages shown on the presentation board"></div>
         <div class="presentation-content">
             <div class="presentation-lang-label" id="presentationLangLabel">Translation</div>
-            <div class="presentation-text" id="presentationText" dir="auto">Waiting for translation...</div>
+            <div class="presentation-board" id="presentationBoard" aria-live="off"></div>
         </div>
     </div>
 
     
-    <script src="static/icons.js?v=v1.1.9"></script>
-    <script src="static/phonetics-kanji.js?v=v1.1.9"></script>
-    <script src="static/phonetics.js?v=v1.1.9"></script>
-    <script src="static/api-manager.js?v=v1.1.9"></script>
-    <script src="static/speech-manager.js?v=v1.1.9"></script>
-    <script src="static/keyboard-manager.js?v=v1.1.9"></script>
-    <script src="static/pages-config.js?v=v1.1.9"></script>
-    <script src="static/pages-remote.js?v=v1.1.9"></script>
-    <script src="static/pages-backend.js?v=v1.1.9"></script>
-    <script src="static/webllm.js?v=v1.1.9"></script>
-    <script src="static/app.js?v=v1.1.9"></script>
-    <script src="static/auth-widget.js?v=v1.1.9"></script>
-    <script src="static/pages-ui.js?v=v1.1.9"></script>
+    <script src="static/icons.js?v=v1.1.14"></script>
+    <script src="static/i18n-data.js?v=v1.1.14"></script>
+    <script src="static/i18n.js?v=v1.1.14"></script>
+    <script src="static/phonetics-kanji.js?v=v1.1.14"></script>
+    <script src="static/phonetics.js?v=v1.1.14"></script>
+    <script src="static/api-manager.js?v=v1.1.14"></script>
+    <script src="static/speech-manager.js?v=v1.1.14"></script>
+    <script src="static/keyboard-manager.js?v=v1.1.14"></script>
+    <script src="static/pages-config.js?v=v1.1.14"></script>
+    <script src="static/pages-remote.js?v=v1.1.14"></script>
+    <script src="static/pages-backend.js?v=v1.1.14"></script>
+    <script src="static/webllm.js?v=v1.1.14"></script>
+    <script src="static/app.js?v=v1.1.14"></script>
+    <script src="static/auth-widget.js?v=v1.1.14"></script>
+    <script src="static/pages-ui.js?v=v1.1.14"></script>
 </body>
 </html>

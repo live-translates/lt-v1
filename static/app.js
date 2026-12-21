@@ -19,6 +19,13 @@
     const convMessages = { left: [], right: [] };
     const pendingTypedMessages = new Map();
     let pendingMessageSeq = 0;
+    // Presentation-board requests for extra languages, keyed by their string
+    // request id. Each target is tracked separately so a slow or failing
+    // language cannot block or overwrite another.
+    const broadcastRequests = new Map();
+    const broadcastLatestSeq = {};
+    let broadcastRequestSeq = 0;
+    const seenSessionUtterances = new Set();
     const convLiveState = {
         left: createLiveState(),
         right: createLiveState(),
@@ -383,8 +390,12 @@
     
 
     document.addEventListener('DOMContentLoaded', async () => {
+        // Bind Presentation Mode first: it has no dependencies on config or
+        // settings, so a failing init below can never leave the button dead.
+        initPresentationMode();
         await loadConfig();
         await loadSettings();
+        loadPresentationTargets();
         initHeaderCustomization();
         initSocket();
         initModals();
@@ -394,7 +405,6 @@
         initMessageActions();
         initSessionsTab();
         initSettingsTab();
-        initPresentationMode();
         startServiceStatusMonitor();
         
         await handleJoinCode();
@@ -580,6 +590,17 @@
             const panel = msg.panel || 'left';
             const otherSide = panel === 'left' ? 'right' : 'left';
             const index = Number.isInteger(msg.message_index) ? msg.message_index : null;
+            const utteranceId = msg.utterance_id || '';
+            if (utteranceId) {
+                if (seenSessionUtterances.has(utteranceId)) {
+                    // This utterance is already drawn in this tab; extra
+                    // Presentation-board languages only feed its cache.
+                    const lang = normalizeMessageLanguage(msg.target_language) || getPanelLanguageCode(otherSide);
+                    noteTranslationForPresentation(otherSide, lang, msg.translated_text || '', { provisional: false });
+                    return;
+                }
+                seenSessionUtterances.add(utteranceId);
+            }
             createConvBubble(
                 panel, msg.source_text || '', 'original', false, msg.timestamp,
                 msg.source_language || null, index, msg.source_phonetic || ''
@@ -2496,6 +2517,7 @@
             debounceTimer: null,
             sourceBubble: null,
             targetBubble: null,
+            broadcasts: {},
         };
     }
 
@@ -2517,6 +2539,7 @@
         state.pendingPayload = null;
         state.sourceBubble = null;
         state.targetBubble = null;
+        state.broadcasts = {};
     }
 
     function queueLiveConversationTranslate(side, text, isFinal) {
@@ -2580,7 +2603,7 @@
 
     // Saving a locally produced translation: the socket handler normally does
     // this, but a client-side provider never reaches the server.
-    async function persistClientTranslation({ side, text, result, srcLang, tgtLang }) {
+    async function persistClientTranslation({ side, text, result, srcLang, tgtLang, utteranceId }) {
         if (!currentSessionId || !result?.success) return null;
         const payload = {
             source_text: text,
@@ -2595,6 +2618,7 @@
             offset_ms: getRecordingOffsetMs(),
             timestamp: new Date().toISOString(),
         };
+        if (utteranceId) payload.utterance_id = utteranceId;
         try {
             const res = await fetch(`/api/sessions/${currentSessionId}/messages`, {
                 method: 'POST',
@@ -2612,7 +2636,7 @@
         }
     }
 
-    async function translateInBrowser({ side, text, srcLang, tgtLang, model, live, requestId }) {
+    async function translateInBrowser({ side, text, srcLang, tgtLang, model, live, requestId, utteranceId = '' }) {
         const terms = await fetchGlossaryTerms(srcLang, tgtLang);
         const mode = getGlossaryMode();
         // Mirror the server: LLMs get the terms in the prompt, "substitute"
@@ -2652,7 +2676,7 @@
             result.translated_text = translated.replace(/__GLOSS_\d+__/g, '').trim();
         }
 
-        const persisted = await persistClientTranslation({ side, text, result, srcLang, tgtLang });
+        const persisted = await persistClientTranslation({ side, text, result, srcLang, tgtLang, utteranceId });
         await handleSocketTranslation({
             ...result,
             panel: side,
@@ -2662,6 +2686,7 @@
             live_mode: !!live,
             interim: false,
             request_id: requestId,
+            utterance_id: utteranceId || undefined,
             message_index: persisted && Number.isInteger(persisted.message_index)
                 ? persisted.message_index
                 : undefined,
@@ -2759,6 +2784,15 @@
         return await translateWithEdgeFallback(originalText, srcLang, tgtLang);
     }
 
+    function newUtteranceId() {
+        try {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+        } catch (e) { /* insecure context */ }
+        return `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+
     function sendLiveConversationTranslate(side, text, isFinal) {
         const state = convLiveState[side];
         const otherSide = side === 'left' ? 'right' : 'left';
@@ -2805,6 +2839,14 @@
             return;
         }
 
+        // One id per finalized utterance, shared by the panel translation and
+        // every Presentation-board language so history can regroup them.
+        const utteranceId = isFinal ? newUtteranceId() : '';
+        const broadcastPayload = {
+            side, text, srcLang, primaryLang: tgtLang, isFinal, utteranceId,
+            engine: effectiveEngine, provider: effectiveProvider, model: effectiveModel,
+        };
+
         if (effectiveEngine === 'llm' && isClientSideProvider(effectiveProvider)) {
             // Interim text is already on screen; in-browser generation is slower
             // than a server round trip, so translate the finished utterance only.
@@ -2815,8 +2857,9 @@
             void translateInBrowser({
                 side, text, srcLang, tgtLang,
                 model: effectiveModel || getProviderModelPreference(effectiveProvider),
-                live: true, requestId,
+                live: true, requestId, utteranceId,
             });
+            sendBroadcastTranslations({ ...broadcastPayload, clientSide: true });
             return;
         }
 
@@ -2840,14 +2883,14 @@
             live_mode: true,
             interim: !isFinal,
             request_id: requestId,
+            utterance_id: utteranceId || undefined,
             ai_auto_correct: getAIAutoCorrectSetting(),
             context: getContextPayload(tgtLang),
             glossary_mode: getGlossaryMode(),
             include_phonetics: getShowPhonetics(),
             offset_ms: getRecordingOffsetMs(),
         });
-
-        
+        sendBroadcastTranslations({ ...broadcastPayload, clientSide: false, apiKey, apiKeySource });
     }
 
     function upsertLiveBubble(side, type, text, isLive, key, sourceSide, isTranslating, phonetic = '', langCode = null) {
@@ -2877,7 +2920,9 @@
         bubble.classList.toggle('live', !!isLive);
         bubble.classList.toggle('is-translating', !!isTranslating);
         applyBubblePhonetic(bubble, effectivePhonetic, effectiveLang, text);
-        mirrorToPresentation(side, text);
+        if (type === 'translated') {
+            noteTranslationForPresentation(side, effectiveLang, text, { provisional: !!isTranslating });
+        }
         return bubble;
     }
 
@@ -2976,6 +3021,12 @@
     }
 
     async function handleSocketTranslation(data) {
+        if (data && typeof data.request_id === 'string' && broadcastRequests.has(data.request_id)) {
+            const entry = broadcastRequests.get(data.request_id);
+            broadcastRequests.delete(data.request_id);
+            await handleBroadcastTranslation(entry, data);
+            return;
+        }
         const panel = data.panel || 'left';
         const otherSide = panel === 'left' ? 'right' : 'left';
 
@@ -3178,7 +3229,9 @@
         container.appendChild(bubble);
         applyBubblePhonetic(bubble, phonetic, effectiveLang, text);
         container.scrollTop = container.scrollHeight;
-        if (type === 'translated') mirrorToPresentation(side, text);
+        if (type === 'translated') {
+            noteTranslationForPresentation(side, effectiveLang, text, { provisional: isLive });
+        }
         return bubble;
     }
 
@@ -3918,13 +3971,42 @@
             
             convMessages.left = [];
             convMessages.right = [];
+            seenSessionUtterances.clear();
             document.getElementById('convLeftMessages').innerHTML = '';
             document.getElementById('convRightMessages').innerHTML = '';
-            
-            
-            for (const [index, msg] of (data.messages || []).entries()) {
+
+            const messages = data.messages || [];
+            for (const [index, msg] of messages.entries()) {
                 const side = msg.panel || 'left';
                 const otherSide = side === 'left' ? 'right' : 'left';
+                const utteranceId = msg.utterance_id || '';
+
+                if (utteranceId) {
+                    if (seenSessionUtterances.has(utteranceId)) continue;
+                    seenSessionUtterances.add(utteranceId);
+                    const group = messages
+                        .map((entry, entryIndex) => ({ entry, entryIndex }))
+                        .filter(({ entry }) => entry && entry.utterance_id === utteranceId);
+                    const panelTargetLang = normalizeMessageLanguage(getPanelLanguageCode(otherSide));
+                    // Show the translation matching the opposite panel's
+                    // language in the transcript; the other languages stay on
+                    // the Presentation board.
+                    const primary = group.find(({ entry }) => normalizeMessageLanguage(entry.target_language) === panelTargetLang) || group[0];
+
+                    createConvBubble(side, msg.source_text || '', 'original', false,
+                                     msg.timestamp, msg.source_language || null, primary.entryIndex,
+                                     msg.source_phonetic || '');
+
+                    createConvBubble(otherSide, primary.entry.translated_text || '', 'translated', false,
+                                     primary.entry.timestamp, primary.entry.target_language || null,
+                                     primary.entryIndex, primary.entry.translated_phonetic || '');
+
+                    for (const { entry } of group) {
+                        const lang = normalizeMessageLanguage(entry.target_language) || getPanelLanguageCode(otherSide);
+                        noteTranslationForPresentation(otherSide, lang, entry.translated_text || '', { provisional: false });
+                    }
+                    continue;
+                }
 
                 createConvBubble(side, msg.source_text || '', 'original', false,
                                  msg.timestamp, msg.source_language || null, index,
@@ -6189,8 +6271,9 @@
     }
 
     function announce(message, options = {}) {
-        const text = String(message || '').trim();
-        if (!text) return;
+        const rawText = String(message || '').trim();
+        if (!rawText) return;
+        const text = window.LTI18n ? window.LTI18n.t(rawText) : rawText;
 
         const category = options.category || null;
         if (category && !isAnnounceCategoryEnabled(category)) return;
@@ -6245,6 +6328,7 @@
     }
 
     function showToast(message, type = 'info', duration = 4000) {
+        message = window.LTI18n ? window.LTI18n.t(message) : message;
         const container = document.getElementById('toastContainer');
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
@@ -6394,8 +6478,17 @@
     
     
     
-    let presentationMode = { active: false, panel: 'left' };
+    // Presentation Mode shows one speaker's translations. The opposite panel's
+    // language is always the primary card; extra languages picked in the overlay
+    // are requested individually and rendered as wrapped cards.
+    let presentationMode = {
+        active: false,
+        speaker: 'left',
+        targets: { left: [], right: [] },
+        lastByTarget: { left: {}, right: {} },
+    };
     let focusBeforePresentation = null;
+    let presentationFullscreenRequested = false;
 
     // Presentation mode covers the app, so hide main from assistive tech (and
     // move focus out of it first, since an aria-hidden node must not contain
@@ -6414,70 +6507,272 @@
     function initPresentationMode() {
         const openBtn = document.getElementById('openPresentationMode');
         const exitBtn = document.getElementById('presentationExit');
-        const leftBtn = document.getElementById('presentationPanelLeft');
-        const rightBtn = document.getElementById('presentationPanelRight');
+        const leftBtn = document.getElementById('presentationSpeakerLeft');
+        const rightBtn = document.getElementById('presentationSpeakerRight');
         const micBtn = document.getElementById('presentationMicBtn');
         if (!openBtn || !exitBtn || !leftBtn || !rightBtn) return;
 
         openBtn.addEventListener('click', enterPresentationMode);
         exitBtn.addEventListener('click', exitPresentationMode);
-        leftBtn.addEventListener('click', () => selectPresentationPanel('left'));
-        rightBtn.addEventListener('click', () => selectPresentationPanel('right'));
+        leftBtn.addEventListener('click', () => selectPresentationSpeaker('left'));
+        rightBtn.addEventListener('click', () => selectPresentationSpeaker('right'));
         if (micBtn) micBtn.addEventListener('click', togglePresentationMic);
         document.addEventListener('keydown', (e) => {
             if (presentationMode.active && e.key === 'Escape') exitPresentationMode();
+        });
+        // Esc in fullscreen is consumed by the browser, so react to the
+        // fullscreen state instead of relying on the keydown above.
+        document.addEventListener('fullscreenchange', () => {
+            if (!presentationMode.active || !presentationFullscreenRequested) return;
+            if (!document.fullscreenElement) {
+                presentationFullscreenRequested = false;
+                exitPresentationMode();
+            }
+        });
+        // The opposite panel's language is the board's primary card.
+        ['convLeftLang', 'convRightLang'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('change', () => {
+                if (!presentationMode.active) return;
+                renderPresentationBoard();
+                renderPresentationTargetPicker();
+                updatePresentationLabel();
+            });
         });
     }
 
     function enterPresentationMode() {
         const overlay = document.getElementById('presentationOverlay');
         if (!overlay) return;
+        loadPresentationTargets();
         presentationMode.active = true;
-        presentationMode.panel = getActivePresentationPanel();
+        presentationMode.speaker = getActivePresentationSpeaker();
         focusBeforePresentation = document.activeElement;
         overlay.style.display = 'flex';
         document.body.classList.add('presentation-active');
-        updatePresentationPanelButtons();
+        updatePresentationSpeakerButtons();
+        renderPresentationBoard();
+        renderPresentationTargetPicker();
         updatePresentationLabel();
-        clearPresentationText();
         refreshPresentationMicButton();
         setMainHiddenForPresentation(true);
         document.getElementById('presentationExit')?.focus();
         if (overlay.requestFullscreen) {
-            overlay.requestFullscreen().catch(() => {});
+            overlay.requestFullscreen()
+                .then(() => { presentationFullscreenRequested = true; })
+                .catch(() => { presentationFullscreenRequested = false; });
         }
     }
 
-    function getActivePresentationPanel() {
-        const rightBtn = document.getElementById('presentationPanelRight');
+    function getActivePresentationSpeaker() {
+        const rightBtn = document.getElementById('presentationSpeakerRight');
         if (rightBtn && rightBtn.classList.contains('active')) return 'right';
         return 'left';
     }
 
-    function selectPresentationPanel(panel) {
-        presentationMode.panel = panel;
-        updatePresentationPanelButtons();
+    function selectPresentationSpeaker(speaker) {
+        presentationMode.speaker = speaker;
+        updatePresentationSpeakerButtons();
+        renderPresentationBoard();
+        renderPresentationTargetPicker();
         updatePresentationLabel();
-        clearPresentationText();
         refreshPresentationMicButton();
     }
 
-    function updatePresentationPanelButtons() {
-        const leftBtn = document.getElementById('presentationPanelLeft');
-        const rightBtn = document.getElementById('presentationPanelRight');
-        if (leftBtn) leftBtn.classList.toggle('active', presentationMode.panel === 'left');
-        if (rightBtn) rightBtn.classList.toggle('active', presentationMode.panel === 'right');
+    function updatePresentationSpeakerButtons() {
+        const leftBtn = document.getElementById('presentationSpeakerLeft');
+        const rightBtn = document.getElementById('presentationSpeakerRight');
+        if (leftBtn) leftBtn.classList.toggle('active', presentationMode.speaker === 'left');
+        if (rightBtn) rightBtn.classList.toggle('active', presentationMode.speaker === 'right');
     }
 
-    
-    
-    
-    function getPresentedSourceSide() {
-        return presentationMode.panel === 'left' ? 'right' : 'left';
+    function getPresentationTargetLimit() {
+        const limit = parseInt(appConfig.translation?.simultaneous_targets_limit, 10);
+        return Number.isFinite(limit) && limit > 0 ? limit : 12;
+    }
+
+    function boardTargetsFor(speaker) {
+        const primary = getPanelLanguageCode(speaker === 'left' ? 'right' : 'left');
+        const targets = [];
+        const seen = new Set();
+        if (primary) {
+            seen.add(primary);
+            targets.push({ code: primary, primary: true });
+        }
+        for (const code of presentationMode.targets[speaker] || []) {
+            if (!code || code === 'auto' || seen.has(code)) continue;
+            seen.add(code);
+            targets.push({ code, primary: false });
+        }
+        return targets;
+    }
+
+    function loadPresentationTargets() {
+        const stored = userSettings && userSettings.presentation_targets;
+        if (!stored || typeof stored !== 'object') return;
+        for (const side of ['left', 'right']) {
+            const list = Array.isArray(stored[side]) ? stored[side] : [];
+            presentationMode.targets[side] = Array.from(new Set(
+                list.filter((code) => typeof code === 'string' && code && code !== 'auto')
+            ));
+        }
+    }
+
+    function persistPresentationTargets() {
+        const value = {
+            left: [...(presentationMode.targets.left || [])],
+            right: [...(presentationMode.targets.right || [])],
+        };
+        userSettings.presentation_targets = value;
+        void updateSetting('presentation_targets', value);
+    }
+
+    function renderPresentationBoard() {
+        const board = document.getElementById('presentationBoard');
+        if (!board) return;
+        const speaker = presentationMode.speaker;
+        const targets = boardTargetsFor(speaker);
+        board.innerHTML = '';
+        board.classList.toggle('many', targets.length > 1);
+        if (!targets.length) {
+            const empty = document.createElement('div');
+            empty.className = 'presentation-empty';
+            empty.textContent = 'Waiting for translation...';
+            board.appendChild(empty);
+            return;
+        }
+        for (const target of targets) {
+            const card = document.createElement('section');
+            card.className = 'presentation-card' + (target.primary ? ' primary' : '');
+            card.dataset.lang = target.code;
+
+            const head = document.createElement('div');
+            head.className = 'presentation-card-lang';
+            head.textContent = languageNameFor(target.code) || target.code;
+
+            const body = document.createElement('div');
+            body.className = 'presentation-card-text';
+            applyTextLanguage(body, target.code);
+            const last = presentationMode.lastByTarget[speaker]?.[target.code];
+            if (last) {
+                body.textContent = last;
+            } else {
+                body.textContent = 'Waiting for translation...';
+                body.classList.add('placeholder');
+            }
+
+            card.appendChild(head);
+            card.appendChild(body);
+            board.appendChild(card);
+        }
+    }
+
+    function updatePresentationCard(lang, text, opts = {}) {
+        if (!presentationMode.active) return;
+        if (!text) return;
+        const board = document.getElementById('presentationBoard');
+        if (!board) return;
+        for (const card of board.querySelectorAll('.presentation-card')) {
+            if (card.dataset.lang !== lang) continue;
+            const body = card.querySelector('.presentation-card-text');
+            if (body) {
+                if (body.textContent !== text) {
+                    body.textContent = text;
+                    body.classList.remove('placeholder');
+                    card.classList.add('updating');
+                    setTimeout(() => card.classList.remove('updating'), 160);
+                }
+                card.classList.toggle('interim', !!opts.interim);
+                card.classList.toggle('error', !!opts.error);
+            }
+            return;
+        }
+    }
+
+    function renderPresentationTargetPicker() {
+        const bar = document.getElementById('presentationTargets');
+        if (!bar) return;
+        const speaker = presentationMode.speaker;
+        const primary = getPanelLanguageCode(speaker === 'left' ? 'right' : 'left');
+        const selected = (presentationMode.targets[speaker] || []).filter((code) => code && code !== primary);
+        bar.innerHTML = '';
+
+        if (primary) {
+            const chip = document.createElement('span');
+            chip.className = 'presentation-target-chip primary';
+            chip.textContent = languageNameFor(primary) || primary;
+            chip.title = 'Panel language – always shown';
+            bar.appendChild(chip);
+        }
+        for (const code of selected) {
+            const chip = document.createElement('span');
+            chip.className = 'presentation-target-chip';
+            chip.textContent = languageNameFor(code) || code;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'presentation-target-remove';
+            remove.title = `Remove ${languageNameFor(code) || code}`;
+            remove.setAttribute('aria-label', `Remove ${languageNameFor(code) || code}`);
+            remove.innerHTML = window.Icons ? Icons.svg('close', { size: 12 }) : '\u00d7';
+            remove.addEventListener('click', () => removePresentationTarget(speaker, code));
+            chip.appendChild(remove);
+            bar.appendChild(chip);
+        }
+
+        const limit = getPresentationTargetLimit();
+        const used = new Set([...(primary ? [primary] : []), ...selected]);
+        const languages = (appConfig.translation?.available_languages || [])
+            .filter((lang) => !lang.source_only && !used.has(lang.code));
+        const total = (primary ? 1 : 0) + selected.length;
+
+        const select = document.createElement('select');
+        select.className = 'presentation-target-select';
+        select.setAttribute('aria-label', 'Add a translation language');
+        const placeholderOption = document.createElement('option');
+        placeholderOption.value = '';
+        placeholderOption.textContent = total >= limit ? `Limit reached (${limit} languages)` : '+ Add language';
+        select.appendChild(placeholderOption);
+        for (const lang of languages) {
+            const option = document.createElement('option');
+            option.value = lang.code;
+            option.textContent = lang.name || lang.code;
+            select.appendChild(option);
+        }
+        select.disabled = total >= limit || !languages.length;
+        select.addEventListener('change', () => {
+            if (select.value) addPresentationTarget(speaker, select.value);
+        });
+        bar.appendChild(select);
+    }
+
+    function addPresentationTarget(speaker, code) {
+        const primary = getPanelLanguageCode(speaker === 'left' ? 'right' : 'left');
+        if (!code || code === 'auto' || code === primary) return;
+        const list = presentationMode.targets[speaker] || (presentationMode.targets[speaker] = []);
+        if (list.includes(code)) return;
+        const maxExtras = Math.max(0, getPresentationTargetLimit() - 1);
+        if (list.length >= maxExtras) {
+            showToast(`You can show up to ${getPresentationTargetLimit()} languages at once.`, 'warning');
+            renderPresentationTargetPicker();
+            return;
+        }
+        list.push(code);
+        persistPresentationTargets();
+        renderPresentationBoard();
+        renderPresentationTargetPicker();
+        updatePresentationLabel();
+    }
+
+    function removePresentationTarget(speaker, code) {
+        const list = presentationMode.targets[speaker] || [];
+        presentationMode.targets[speaker] = list.filter((item) => item !== code);
+        persistPresentationTargets();
+        renderPresentationBoard();
+        renderPresentationTargetPicker();
+        updatePresentationLabel();
     }
 
     function togglePresentationMic() {
-        const side = getPresentedSourceSide();
+        const side = presentationMode.speaker;
         const controller = convMicControllers[side];
         const inst = convSpeechInstances[side];
         if (!controller || !inst) return;
@@ -6493,7 +6788,7 @@
         if (!presentationMode.active) return;
         const btn = document.getElementById('presentationMicBtn');
         if (!btn) return;
-        const side = getPresentedSourceSide();
+        const side = presentationMode.speaker;
         const inst = convSpeechInstances[side];
         const active = !!(inst && inst.isListening);
         btn.classList.toggle('active', active);
@@ -6501,13 +6796,14 @@
             ? ((window.Icons ? Icons.svg('mute') : '') + ' Mute Mic')
             : ((window.Icons ? Icons.svg('mic') : '') + ' Enable Mic');
         btn.title = active
-            ? `Mute the microphone (${cap(side)} panel)`
-            : `Enable the microphone (${cap(side)} panel)`;
+            ? `Mute the microphone (${cap(side)} speaker)`
+            : `Enable the microphone (${cap(side)} speaker)`;
     }
 
     function exitPresentationMode() {
         const overlay = document.getElementById('presentationOverlay');
         presentationMode.active = false;
+        presentationFullscreenRequested = false;
         if (overlay) overlay.style.display = 'none';
         document.body.classList.remove('presentation-active');
         setMainHiddenForPresentation(false);
@@ -6522,29 +6818,169 @@
 
     function updatePresentationLabel() {
         const label = document.getElementById('presentationLangLabel');
-        const panel = presentationMode.panel;
-        const langSel = document.getElementById(`conv${cap(panel)}Lang`);
-        const name = langSel && langSel.selectedOptions && langSel.selectedOptions[0]
-            ? langSel.selectedOptions[0].textContent
-            : (langSel ? langSel.value : '');
-        if (label) label.textContent = name ? `Translation → ${name}` : 'Translation';
-
-        applyTextLanguage(document.getElementById('presentationText'), getPanelLanguageCode(panel));
+        if (!label) return;
+        const speaker = presentationMode.speaker;
+        const names = boardTargetsFor(speaker).map((t) => languageNameFor(t.code) || t.code).filter(Boolean);
+        if (!names.length) {
+            label.textContent = `${cap(speaker)} speaker`;
+            return;
+        }
+        const shown = names.slice(0, 4).join(', ');
+        const extra = names.length > 4 ? ` +${names.length - 4} more` : '';
+        label.textContent = `${cap(speaker)} speaker → ${shown}${extra}`;
     }
 
-    function clearPresentationText() {
-        const el = document.getElementById('presentationText');
-        if (el) el.textContent = 'Waiting for translation...';
+    // Called from the translated-bubble render paths so only translated output
+    // can reach the board – source bubbles stream separately and must never
+    // overwrite it. `destinationSide` is the panel that holds the translation.
+    function noteTranslationForPresentation(destinationSide, lang, text, opts = {}) {
+        const clean = String(text || '').trim();
+        if (!clean || clean === 'Translating...') return;
+        const speakerSide = destinationSide === 'left' ? 'right' : 'left';
+        const langCode = lang || getPanelLanguageCode(destinationSide) || '';
+        if (opts.error || /^Error:/.test(clean)) {
+            if (presentationMode.active && presentationMode.speaker === speakerSide) {
+                updatePresentationCard(langCode, clean, { interim: !!opts.interim, error: true });
+            }
+            return;
+        }
+        const bucket = presentationMode.lastByTarget[speakerSide] || (presentationMode.lastByTarget[speakerSide] = {});
+        bucket[langCode] = clean;
+        if (presentationMode.active && presentationMode.speaker === speakerSide) {
+            updatePresentationCard(langCode, clean, { interim: !!opts.provisional });
+        }
     }
 
-    function mirrorToPresentation(side, text) {
-        if (!presentationMode.active || !text) return;
-        if (side !== presentationMode.panel) return;
-        const el = document.getElementById('presentationText');
-        if (!el) return;
-        el.textContent = text;
-        el.classList.add('updating');
-        setTimeout(() => el.classList.remove('updating'), 160);
+    // ---- Presentation-board fan-out ---------------------------------------
+    // Extra languages are plain per-target `translate` requests tracked by a
+    // string request id, so each card settles (or fails) independently.
+    function setBroadcastState(side, lang) {
+        const state = convLiveState[side];
+        if (!state.broadcasts) state.broadcasts = {};
+        if (!state.broadcasts[lang]) {
+            state.broadcasts[lang] = { inFlightId: '', isInFlight: false, pending: null };
+        }
+        return state.broadcasts[lang];
+    }
+
+    function getBroadcastTargets(side, primaryLang) {
+        if (!presentationMode.active || presentationMode.speaker !== side) return [];
+        const maxExtras = Math.max(0, getPresentationTargetLimit() - 1);
+        const extras = (presentationMode.targets[side] || [])
+            .filter((code) => code && code !== 'auto' && code !== primaryLang);
+        return Array.from(new Set(extras)).slice(0, maxExtras);
+    }
+
+    function sendBroadcastTranslations(payload) {
+        const targets = getBroadcastTargets(payload.side, payload.primaryLang);
+        if (!targets.length) return;
+        if (!payload.isFinal && getLiveTranslationMode() !== 'stream') return;
+        for (const lang of targets) {
+            sendBroadcastTranslation({ ...payload, lang });
+        }
+    }
+
+    function sendBroadcastTranslation(payload) {
+        const { side, lang, text, srcLang, isFinal, engine, provider, model, utteranceId } = payload;
+        const targetState = setBroadcastState(side, lang);
+        if (targetState.isInFlight) {
+            targetState.pending = { ...payload };
+            return;
+        }
+        const requestId = `bc:${side}:${lang}:${++broadcastRequestSeq}`;
+        const seqKey = `${side}:${lang}`;
+        const seq = (broadcastLatestSeq[seqKey] || 0) + 1;
+        broadcastLatestSeq[seqKey] = seq;
+        targetState.inFlightId = requestId;
+        targetState.isInFlight = true;
+        broadcastRequests.set(requestId, { side, lang, isFinal, text, seq });
+
+        if (payload.clientSide) {
+            void translateInBrowser({
+                side, text, srcLang, tgtLang: lang,
+                model: model || getProviderModelPreference(provider),
+                live: true, requestId, utteranceId,
+            });
+            return;
+        }
+
+        socket.emit('translate', {
+            text,
+            source_language: srcLang,
+            target_language: lang,
+            engine, provider, model,
+            panel: side,
+            session_id: currentSessionId,
+            api_key: payload.apiKey || '',
+            api_key_source: payload.apiKeySource || 'client',
+            live_mode: true,
+            interim: !isFinal,
+            request_id: requestId,
+            utterance_id: utteranceId || undefined,
+            ai_auto_correct: getAIAutoCorrectSetting(),
+            context: getContextPayload(lang),
+            glossary_mode: getGlossaryMode(),
+            include_phonetics: getShowPhonetics(),
+            offset_ms: getRecordingOffsetMs(),
+        });
+    }
+
+    async function handleBroadcastTranslation(entry, data) {
+        const targetState = setBroadcastState(entry.side, entry.lang);
+        let effectiveResult = data;
+        if (!effectiveResult.success && !effectiveResult.interim) {
+            const srcLang = effectiveResult.source_language
+                || document.getElementById(`conv${cap(entry.side)}Lang`)?.value || 'auto';
+            const fallback = await translateWithEdgeFallback(
+                effectiveResult.original_text || entry.text || '', srcLang, entry.lang
+            );
+            if (fallback.success) {
+                effectiveResult = { ...effectiveResult, ...fallback, success: true };
+            }
+        }
+
+        let text;
+        if (effectiveResult.success) {
+            text = effectiveResult.translated_text || '';
+            if (window.llmAPIManager) text = window.llmAPIManager.postProcessTranslation(text);
+        } else {
+            text = `Error: ${effectiveResult.error || 'Translation failed'}`;
+        }
+
+        const lang = entry.lang;
+        const seqKey = `${entry.side}:${lang}`;
+        const isStale = entry.seq < (broadcastLatestSeq[seqKey] || 0);
+        if (!isStale) {
+            if (effectiveResult.success) {
+                const bucket = presentationMode.lastByTarget[entry.side]
+                    || (presentationMode.lastByTarget[entry.side] = {});
+                if (text) bucket[lang] = text;
+                if (!effectiveResult.interim) {
+                    pushContextEntry(
+                        effectiveResult.original_text || entry.text || '',
+                        text,
+                        effectiveResult.source_language || '',
+                        effectiveResult.target_language || lang
+                    );
+                }
+            }
+            if (presentationMode.active && presentationMode.speaker === entry.side) {
+                updatePresentationCard(lang, text, {
+                    interim: !!effectiveResult.interim,
+                    error: !effectiveResult.success,
+                });
+            }
+        }
+
+        if (targetState.inFlightId === data.request_id) {
+            targetState.isInFlight = false;
+            targetState.inFlightId = '';
+            if (targetState.pending) {
+                const pending = targetState.pending;
+                targetState.pending = null;
+                sendBroadcastTranslation(pending);
+            }
+        }
     }
 
 })();
