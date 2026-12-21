@@ -340,7 +340,9 @@
             'You are a professional translator. Translate the user text into ' + target + '.',
             source ? 'The text is written in ' + source + '.' : '',
             'Rules:',
-            '- Output only the translation. No notes, labels, quotes or explanation.',
+            options.includePhonetics
+                ? '- Output the translation first. If the translation or source text contains non-Latin characters, append on separate lines "Pronunciation: <Latin-letter reading>" for the translation and "Source pronunciation: <Latin-letter reading>" for the source. Use Hepburn romaji for Japanese including Kanji, and Hanyu Pinyin with tone marks for Chinese. Add no other notes.'
+                : '- Output only the translation. No notes, labels, quotes or explanation.',
             '- Keep numbers, names, formatting and line breaks as they are.',
             '- Match the tone of the original.',
             options.aiAutoCorrect === false ? '' : '- Silently fix obvious spelling and typing mistakes.',
@@ -428,14 +430,29 @@
                     { role: 'user', content: text },
                 ],
                 temperature: 0.2,
-                max_tokens: Math.min(4096, Math.max(256, text.length * 4)),
+                max_tokens: Math.min(4096, Math.max(256, text.length * 4 + (opts.includePhonetics ? 160 : 0))),
                 stream: false,
             });
-            const content = clean(response?.choices?.[0]?.message?.content);
+            const rawContent = clean(response?.choices?.[0]?.message?.content);
+            let content = rawContent;
+            let translatedPhonetic = '';
+            let sourcePhonetic = '';
+            if (content && opts.includePhonetics && window.Phonetics) {
+                const parsed = window.Phonetics.split(content);
+                content = parsed.text || content;
+                translatedPhonetic = parsed.translatedPhonetic || '';
+                sourcePhonetic = parsed.sourcePhonetic || '';
+            }
             if (!content) {
                 return { success: false, error: 'The in-browser model returned no text.', engine: 'llm:webllm' };
             }
-            return { success: true, translated_text: content, engine: 'llm:webllm' };
+            return {
+                success: true,
+                translated_text: content,
+                translated_phonetic: translatedPhonetic,
+                source_phonetic: sourcePhonetic,
+                engine: 'llm:webllm',
+            };
         } catch (error) {
             const message = error?.message || String(error);
             state.status = state.engine ? 'ready' : 'error';

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://live-translate.4n6post.com/sitemap.xml

@@ -1402,6 +1402,20 @@ textarea {
     transition: opacity 140ms ease;
 }
 
+.msg-phonetic {
+    display: none;
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-style: italic;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+}
+
+body.show-phonetics .msg-phonetic:not([hidden]) {
+    display: block;
+}
+
 .conv-message.updating .msg-text {
     opacity: 0.7;
 }
@@ -3074,6 +3088,116 @@ body svg {
     .header-menu .btn-secondary,
     .header-menu .header-toggle {
         justify-content: flex-start;
+    }
+}
+
+/* ===== About / FAQ ===== */
+.seo-about {
+    padding: 28px 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.seo-about h2 {
+    margin-bottom: 10px;
+    color: var(--text-primary);
+    font-size: 1.35rem;
+    line-height: 1.25;
+}
+
+.seo-about-intro {
+    max-width: 82ch;
+    margin-bottom: 20px;
+}
+
+.seo-about-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+    margin: 20px 0 26px;
+}
+
+.seo-about-card {
+    padding: 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+}
+
+.seo-about-card h3 {
+    margin-bottom: 8px;
+    color: var(--text-primary);
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.seo-about-card p {
+    font-size: 0.9rem;
+}
+
+.seo-about-subtitle {
+    margin-bottom: 12px;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    line-height: 1.3;
+}
+
+.seo-about-faq {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px 24px;
+    margin-bottom: 22px;
+}
+
+.seo-about-qa h4 {
+    margin-bottom: 4px;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    line-height: 1.35;
+}
+
+.seo-about-qa p {
+    font-size: 0.9rem;
+}
+
+.seo-about-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.9rem;
+}
+
+.seo-about-links strong {
+    color: var(--text-primary);
+}
+
+.seo-about a {
+    color: var(--accent-secondary);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.seo-about a:hover {
+    color: var(--accent-tertiary);
+    border-color: currentColor;
+}
+
+.seo-about a:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+@media (max-width: 600px) {
+    .seo-about {
+        padding: 20px 16px;
     }
 }
 

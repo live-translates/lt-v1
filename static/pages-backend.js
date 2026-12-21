@@ -792,15 +792,26 @@
             }
             if (method === 'PUT') {
                 const body = await jsonBodyOf(init);
-                const allowed = ['source_text', 'translated_text', 'source_lang', 'target_lang'];
+                const allowed = [
+                    'source_text', 'translated_text', 'source_lang', 'target_lang',
+                    'source_phonetic', 'translated_phonetic',
+                ];
                 let touched = false;
                 allowed.forEach((key) => {
-                    if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined) {
+                    if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined && body[key] !== null) {
                         messages[index][key] = body[key];
                         touched = true;
                     }
                 });
                 if (!touched) return jsonResponse({ error: 'Message not found or nothing to update' }, 400);
+                if (Object.prototype.hasOwnProperty.call(body, 'source_text')
+                        && !Object.prototype.hasOwnProperty.call(body, 'source_phonetic')) {
+                    delete messages[index].source_phonetic;
+                }
+                if (Object.prototype.hasOwnProperty.call(body, 'translated_text')
+                        && !Object.prototype.hasOwnProperty.call(body, 'translated_phonetic')) {
+                    delete messages[index].translated_phonetic;
+                }
                 session.updated_at = nowISO();
                 if (!persistSessionStore(store)) return storageFullResponse();
                 return jsonResponse(sessionFull(session));
@@ -1434,6 +1445,8 @@
             body: JSON.stringify({
                 source_text: data.text || '',
                 translated_text: result.translated_text || '',
+                translated_phonetic: result.translated_phonetic || '',
+                source_phonetic: result.source_phonetic || '',
                 source_language: data.source_language || '',
                 target_language: data.target_language || '',
                 engine,
@@ -1509,6 +1522,7 @@
             context: Array.isArray(data.context) ? data.context : [],
             glossaryTerms: inject ? terms : [],
             aiAutoCorrect: data.ai_auto_correct !== false,
+            includePhonetics: !!data.include_phonetics,
         });
         if (result && result.success) {
             if (placeholdersHaveValues(prepared.placeholders)) {
@@ -1579,6 +1593,7 @@
                 context: Array.isArray(data.context) ? data.context : [],
                 glossaryTerms: terms,
                 aiAutoCorrect: data.ai_auto_correct !== false,
+                includePhonetics: !!data.include_phonetics,
             }).then(async (result) => {
                 const messageIndex = await persistSocketTranslation(data, result);
                 const emitted = messageIndex !== null
@@ -1670,6 +1685,7 @@
                     context: Array.isArray(data.context) ? data.context : [],
                     glossaryTerms: inject ? terms : [],
                     aiAutoCorrect: data.ai_auto_correct !== false,
+                    includePhonetics: !!data.include_phonetics,
                 });
                 if (result && result.success && substitute) {
                     result.translated_text = restoreGlossarySubstitution(result.translated_text, prepared.placeholders);

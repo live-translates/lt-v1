@@ -580,8 +580,14 @@
             const panel = msg.panel || 'left';
             const otherSide = panel === 'left' ? 'right' : 'left';
             const index = Number.isInteger(msg.message_index) ? msg.message_index : null;
-            createConvBubble(panel, msg.source_text || '', 'original', false, msg.timestamp, null, index);
-            createConvBubble(otherSide, msg.translated_text || '', 'translated', false, msg.timestamp, null, index);
+            createConvBubble(
+                panel, msg.source_text || '', 'original', false, msg.timestamp,
+                msg.source_language || null, index, msg.source_phonetic || ''
+            );
+            createConvBubble(
+                otherSide, msg.translated_text || '', 'translated', false, msg.timestamp,
+                msg.target_language || null, index, msg.translated_phonetic || ''
+            );
         });
 
         socket.on('session_message_updated', (payload) => {
@@ -2407,6 +2413,10 @@
         return (mode === 'substitute' || mode === 'both') ? mode : 'prompt';
     }
 
+    function getShowPhonetics() {
+        return !!(userSettings && userSettings.show_phonetics);
+    }
+
     function clearConversationContext() {
         conversationContext = [];
     }
@@ -2575,6 +2585,8 @@
         const payload = {
             source_text: text,
             translated_text: result.translated_text || '',
+            translated_phonetic: result.translated_phonetic || '',
+            source_phonetic: result.source_phonetic || '',
             source_language: srcLang,
             target_language: tgtLang,
             engine: result.engine || 'llm:webllm',
@@ -2631,6 +2643,7 @@
             context: getContextPayload(tgtLang),
             glossaryTerms: inject ? terms : [],
             aiAutoCorrect: getAIAutoCorrectSetting(),
+            includePhonetics: getShowPhonetics(),
         });
 
         if (result.success && placeholders.length) {
@@ -2830,19 +2843,22 @@
             ai_auto_correct: getAIAutoCorrectSetting(),
             context: getContextPayload(tgtLang),
             glossary_mode: getGlossaryMode(),
+            include_phonetics: getShowPhonetics(),
             offset_ms: getRecordingOffsetMs(),
         });
 
         
     }
 
-    function upsertLiveBubble(side, type, text, isLive, key, sourceSide, isTranslating) {
+    function upsertLiveBubble(side, type, text, isLive, key, sourceSide, isTranslating, phonetic = '', langCode = null) {
         const state = sourceSide ? convLiveState[sourceSide] : convLiveState[side];
         let bubble = state[key];
         const container = document.getElementById(`conv${cap(side)}Messages`);
+        const effectiveLang = langCode === null ? getPanelLanguageCode(side) : (langCode || '');
+        const effectivePhonetic = String(phonetic || '');
 
         if (!bubble || !container.contains(bubble)) {
-            bubble = createConvBubble(side, text, type, isLive);
+            bubble = createConvBubble(side, text, type, isLive, null, langCode, null, effectivePhonetic);
             state[key] = bubble;
             return bubble;
         }
@@ -2860,6 +2876,7 @@
         }
         bubble.classList.toggle('live', !!isLive);
         bubble.classList.toggle('is-translating', !!isTranslating);
+        applyBubblePhonetic(bubble, effectivePhonetic, effectiveLang, text);
         mirrorToPresentation(side, text);
         return bubble;
     }
@@ -2951,6 +2968,7 @@
             ai_auto_correct: getAIAutoCorrectSetting(),
             context: getContextPayload(tgtLang),
             glossary_mode: getGlossaryMode(),
+            include_phonetics: getShowPhonetics(),
             offset_ms: getRecordingOffsetMs(),
         });
 
@@ -2988,8 +3006,18 @@
                 !!data.interim,
                 'targetBubble',
                 panel,
-                !!effectiveResult.interim && !!effectiveResult.success
+                !!effectiveResult.interim && !!effectiveResult.success,
+                effectiveResult.translated_phonetic || '',
+                normalizeMessageLanguage(effectiveResult.target_language) || null
             );
+            if (state.sourceBubble) {
+                applyBubblePhonetic(
+                    state.sourceBubble,
+                    effectiveResult.source_phonetic || '',
+                    normalizeMessageLanguage(effectiveResult.source_language),
+                    effectiveResult.original_text || undefined
+                );
+            }
 
             if (!effectiveResult.interim && effectiveResult.success) {
                 maybeAutoSpeakTranslation(otherSide, translatedText);
@@ -3056,14 +3084,23 @@
             if (pending) pendingTypedMessages.delete(effectiveResult.request_id);
             const targetBubble = createConvBubble(
                 otherSide, translated, 'translated', false,
-                effectiveResult.timestamp || null, null, messageIndex
+                effectiveResult.timestamp || null,
+                normalizeMessageLanguage(effectiveResult.target_language) || null,
+                messageIndex,
+                effectiveResult.translated_phonetic || ''
             );
+            const sourceBubble = pending?.sourceBubble || lastOpenBubble(panel, 'original');
             if (messageIndex !== null) {
-                finalizeMessageBubble(
-                    pending?.sourceBubble || lastOpenBubble(panel, 'original'),
-                    messageIndex
-                );
+                finalizeMessageBubble(sourceBubble, messageIndex);
                 finalizeMessageBubble(targetBubble, messageIndex);
+            }
+            if (sourceBubble) {
+                applyBubblePhonetic(
+                    sourceBubble,
+                    effectiveResult.source_phonetic || '',
+                    normalizeMessageLanguage(effectiveResult.source_language),
+                    effectiveResult.original_text || undefined
+                );
             }
             maybeAutoSpeakTranslation(otherSide, translated);
             announceTranslation(otherSide, effectiveResult.original_text || '', translated);
@@ -3082,7 +3119,7 @@
     }
 
     function createConvBubble(side, text, type, isLive, timestamp = null, langCode = null,
-                              messageIndex = null) {
+                              messageIndex = null, phonetic = '') {
         const container = document.getElementById(`conv${cap(side)}Messages`);
         const bubble = document.createElement('div');
         bubble.className = `conv-message ${type}`;
@@ -3098,10 +3135,14 @@
             bubble.classList.add('live');
         }
 
+        const rawLang = langCode === null ? getPanelLanguageCode(side) : (langCode || '');
+        const effectiveLang = rawLang === 'auto' ? '' : rawLang;
+        bubble.dataset.lang = effectiveLang;
+
         const body = document.createElement('div');
         body.className = 'msg-text';
         body.textContent = text;
-        applyTextLanguage(body, langCode === null ? getPanelLanguageCode(side) : langCode);
+        applyTextLanguage(body, effectiveLang);
 
         const meta = document.createElement('div');
         meta.className = 'msg-meta';
@@ -3135,6 +3176,7 @@
         bubble.appendChild(actions);
 
         container.appendChild(bubble);
+        applyBubblePhonetic(bubble, phonetic, effectiveLang, text);
         container.scrollTop = container.scrollHeight;
         if (type === 'translated') mirrorToPresentation(side, text);
         return bubble;
@@ -3148,6 +3190,53 @@
     // A transcript that can only be appended to is frustrating: one mistyped
     // line or bad translation forced a whole-session delete. These actions need
     // the message's stored index, which createConvBubble records on the bubble.
+
+    function refreshBubblePhonetic(bubble) {
+        if (!bubble) return;
+        const body = bubble.querySelector('.msg-text');
+        const text = body ? body.textContent || '' : '';
+        const lang = bubble.dataset.lang || (body && body.getAttribute('lang')) || '';
+        const provided = bubble.dataset.phonetic || '';
+        let el = bubble.querySelector('.msg-phonetic');
+        if (!el) {
+            el = document.createElement('div');
+            el.className = 'msg-phonetic';
+            const anchor = body || bubble.firstChild;
+            if (anchor && anchor.parentNode === bubble) anchor.insertAdjacentElement('afterend', el);
+            else bubble.appendChild(el);
+        }
+        const value = window.Phonetics ? window.Phonetics.forMessage(text, lang, provided) : provided;
+        el.textContent = value;
+        el.setAttribute('dir', 'ltr');
+        if (value) el.removeAttribute('hidden');
+        else el.setAttribute('hidden', '');
+    }
+
+    function applyBubblePhonetic(bubble, phonetic, langCode, text) {
+        if (!bubble) return;
+        const body = bubble.querySelector('.msg-text');
+        if (body && text !== undefined) body.textContent = text;
+        const provided = String(phonetic || '').trim();
+        if (provided) bubble.dataset.phonetic = provided;
+        else delete bubble.dataset.phonetic;
+        if (langCode) bubble.dataset.lang = langCode;
+        else if (body && body.getAttribute('lang')) bubble.dataset.lang = body.getAttribute('lang');
+        refreshBubblePhonetic(bubble);
+    }
+
+    function refreshAllBubblePhonetics() {
+        document.querySelectorAll('.conv-message').forEach((bubble) => refreshBubblePhonetic(bubble));
+    }
+
+    function applyPhoneticVisibility(show) {
+        const enabled = show === undefined ? getShowPhonetics() : !!show;
+        if (document.body) document.body.classList.toggle('show-phonetics', enabled);
+        if (enabled) refreshAllBubblePhonetics();
+    }
+
+    function normalizeMessageLanguage(code) {
+        return code && code !== 'auto' ? code : '';
+    }
 
     function messageIndexFor(bubble) {
         if (!bubble || !bubble.dataset || bubble.dataset.messageIndex === undefined) {
@@ -3203,6 +3292,11 @@
                     bubble.classList.add('updating');
                     setTimeout(() => bubble.classList.remove('updating'), 160);
                 }
+                const phonetic = kind === 'translated' ? message.translated_phonetic : message.source_phonetic;
+                const lang = normalizeMessageLanguage(
+                    kind === 'translated' ? message.target_language : message.source_language
+                ) || bubble.dataset.lang || '';
+                applyBubblePhonetic(bubble, phonetic || '', lang, text);
                 finalizeMessageBubble(bubble, index);
             });
     }
@@ -3833,10 +3927,12 @@
                 const otherSide = side === 'left' ? 'right' : 'left';
 
                 createConvBubble(side, msg.source_text || '', 'original', false,
-                                 msg.timestamp, null, index);
+                                 msg.timestamp, msg.source_language || null, index,
+                                 msg.source_phonetic || '');
 
                 createConvBubble(otherSide, msg.translated_text || '', 'translated', false,
-                                 msg.timestamp, null, index);
+                                 msg.timestamp, msg.target_language || null, index,
+                                 msg.translated_phonetic || '');
             }
 
             // Rebuild conversation memory from history so a reloaded or
@@ -5366,6 +5462,20 @@
         bindA11yToggle('a11yAnnounceSource', 'a11y_announce_source', 'Original text in announcements');
         bindA11yToggle('a11yAnnounceMicState', 'a11y_announce_mic_state', 'Microphone announcements');
         bindA11yToggle('a11yAnnounceToasts', 'a11y_announce_toasts', 'Notification announcements');
+
+        const showPhonetics = document.getElementById('showPhonetics');
+        if (showPhonetics) {
+            showPhonetics.checked = getShowPhonetics();
+            showPhonetics.addEventListener('change', () => {
+                void updateSetting('show_phonetics', showPhonetics.checked);
+                applyPhoneticVisibility(showPhonetics.checked);
+                showToast(
+                    showPhonetics.checked ? 'Phonetic readings enabled' : 'Phonetic readings disabled',
+                    'success'
+                );
+            });
+        }
+        applyPhoneticVisibility(getShowPhonetics());
 
         const contextEnabled = document.getElementById('contextEnabled');
         if (contextEnabled) {

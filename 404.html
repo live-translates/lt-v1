@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found — Live Translate</title>
+  <meta name="description" content="The page you requested was not found. Return to Live Translate or browse the documentation.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#171b24">
+  <link rel="icon" href="https://live-translate.4n6post.com/favicon.ico" sizes="any">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #171b24;
+      color: #e7eaf0;
+      font-family: 'Segoe UI Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.6;
+    }
+    main { max-width: 560px; text-align: center; }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+      color: #e7eaf0;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #1d222d;
+      border: 1px solid #353d4d;
+      color: #a78bfa;
+      font-size: 16px;
+    }
+    .code { color: #8b5cf6; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.14em; }
+    h1 { margin: 6px 0 12px; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; }
+    p { color: #9aa4b5; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 18px;
+      border: 1px solid #353d4d;
+      border-radius: 8px;
+      background: #1f2531;
+      color: #e7eaf0;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .btn:hover { border-color: #8b5cf6; }
+    .btn.primary { background: #8b5cf6; border-color: #8b5cf6; color: #0f1117; }
+    .btn.primary:hover { background: #a78bfa; border-color: #a78bfa; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="https://live-translate.4n6post.com/"><span class="logo">LT</span> Live Translate</a>
+    <div class="code">404</div>
+    <h1>Page not found</h1>
+    <p>The page you requested does not exist. Return to the app or browse the documentation.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://live-translate.4n6post.com/">Open Live Translate</a>
+      <a class="btn" href="https://live-translate.4n6post.com/docs/">Documentation</a>
+    </div>
+  </main>
+</body>
+</html>

@@ -180,7 +180,9 @@
             'You are a professional translator. Translate the user text into ' + target + '.',
             source ? 'The text is written in ' + source + '.' : '',
             'Rules:',
-            '- Output only the translation. No notes, labels, quotes or explanation.',
+            opts.includePhonetics
+                ? '- Output the translation first. If the translation or source text contains non-Latin characters, append on separate lines "Pronunciation: <Latin-letter reading>" for the translation and "Source pronunciation: <Latin-letter reading>" for the source. Use Hepburn romaji for Japanese including Kanji, and Hanyu Pinyin with tone marks for Chinese. Add no other notes.'
+                : '- Output only the translation. No notes, labels, quotes or explanation.',
             '- Keep numbers, names, formatting and line breaks as they are.',
             '- Match the tone of the original.',
             opts.aiAutoCorrect === false ? '' : '- Silently fix obvious spelling and typing mistakes.',
@@ -369,7 +371,22 @@
                 engine: 'llm:' + provider,
             };
         }
-        return { success: true, translated_text: result.content, engine: 'llm:' + provider };
+        let translated = result.content;
+        let translatedPhonetic = '';
+        let sourcePhonetic = '';
+        if (opts.includePhonetics && window.Phonetics) {
+            const parsed = window.Phonetics.split(translated);
+            translated = parsed.text || translated;
+            translatedPhonetic = parsed.translatedPhonetic || '';
+            sourcePhonetic = parsed.sourcePhonetic || '';
+        }
+        return {
+            success: true,
+            translated_text: translated,
+            translated_phonetic: translatedPhonetic,
+            source_phonetic: sourcePhonetic,
+            engine: 'llm:' + provider,
+        };
     }
 
     /* -------------------------------------------------- LibreTranslate */
