@@ -31,6 +31,28 @@
     background: rgba(245, 158, 11, 0.16);
 }
 
+#pwaInstallBtn[hidden] {
+    display: none !important;
+}
+
+#pwaInstallBtn {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: #fff;
+    font-weight: 600;
+}
+
+#pwaInstallBtn:hover:not(:disabled) {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: #fff;
+    filter: brightness(1.08);
+}
+
+#pwaInstallBtn:active:not(:disabled) {
+    filter: brightness(0.95);
+}
+
 .pages-banner-text strong {
     color: var(--text-primary);
     font-weight: 600;
