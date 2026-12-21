@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configuration Reference — Live Translate Docs</title>
+  <meta name="theme-color" content="#171b24">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' style='stop-color:%238b5cf6'/><stop offset='100%25' style='stop-color:%23a78bfa'/></linearGradient></defs><rect width='100' height='100' rx='14' fill='%230f1117'/><text x='50' y='70' font-family='Arial,sans-serif' font-size='55' font-weight='bold' text-anchor='middle' fill='url(%23g)'>LT</text></svg>">
+  <link rel="stylesheet" href="../static/style.css?v=v1.1.0" />
+  <link rel="stylesheet" href="../static/docs.css?v=v1.1.0" />
+  <link rel="stylesheet" href="../static/pages.css?v=v1.1.0" />
+</head>
+<body class="docs-body">
+  <header class="docs-topbar">
+    <a class="docs-brand" href="../index.html"><span class="docs-logo">LT</span> Live Translate</a>
+    <a class="btn-secondary" href="../index.html"><span data-icon="back"></span> Back to app</a>
+  </header>
+  <div class="docs-layout">
+    <nav class="docs-nav">
+      <h2>Documentation</h2>
+        <a href="PRIVACY_POLICY.html" class="">Privacy Policy</a>
+        <a href="TERMS_OF_SERVICE.html" class="">Terms of Service</a>
+        <a href="ACCEPTABLE_USE_POLICY.html" class="">Acceptable Use Policy</a>
+        <a href="SECURITY.html" class="">Security Policy</a>
+        <a href="LICENSE.html" class="">License</a>
+        <a href="CODE_OF_CONDUCT.html" class="">Contributor Covenant Code of Conduct</a>
+        <a href="CONTRIBUTING.html" class="">Contributing to Live Translate</a>
+        <a href="CONFIGURATION.html" class="active">Configuration Reference</a>
+        <a href="DEPLOYMENT.html" class="">Deployment Guide</a>
+    </nav>
+    <main class="docs-main">
+      <div class="docs-page-notice"><strong>GitHub Pages edition:</strong> this documentation describes the full self-hosted Live Translate server. In this static edition, on-device features and user-configured remote servers work from this browser; Live Translate server-only capabilities are locked.</div>
+      <h1 id="configuration-reference">Configuration Reference</h1>
+      <p>All configuration is via environment variables (see <code>.env.example</code>). Values
+      shown are defaults. Booleans accept <code>true</code>/<code>false</code>.</p>
+      <h2 id="core-translation">Core / translation</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>LIBRETRANSLATE_LOCAL_ENABLED</code></td>
+      <td><code>true</code></td>
+      <td>Run embedded LibreTranslate in-container.</td>
+      </tr>
+      <tr>
+      <td><code>LIBRETRANSLATE_LOCAL_URL</code></td>
+      <td><code>http://127.0.0.1:5001</code></td>
+      <td>Embedded LibreTranslate URL.</td>
+      </tr>
+      <tr>
+      <td><code>LIBRETRANSLATE_SERVER_URL</code></td>
+      <td><code>http://libretranslate:5000</code></td>
+      <td>External LibreTranslate URL (when local disabled).</td>
+      </tr>
+      <tr>
+      <td><code>OFFLINE_MODE</code></td>
+      <td><code>auto</code></td>
+      <td><code>auto</code> probes outbound HTTPS once every 30 s; <code>online</code>/<code>offline</code> (or <code>true</code>/<code>false</code>) pins the mode.</td>
+      </tr>
+      <tr>
+      <td><code>OLLAMA_HOST</code> / <code>LMSTUDIO_HOST</code></td>
+      <td>host.docker.internal</td>
+      <td>Local LLM servers.</td>
+      </tr>
+      <tr>
+      <td><code>SESSION_RETENTION_DAYS</code></td>
+      <td><code>30</code></td>
+      <td>Auto-purge session files older than this many days.</td>
+      </tr>
+      </tbody>
+      </table>
+      <h2 id="pwa-static-assets">PWA / static assets</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>ASSET_VERSION</code></td>
+      <td><code>1.0.4</code></td>
+      <td>Cache-busting version for JS/CSS. It tags every static asset URL in the templates <strong>and</strong> becomes the service worker cache name (<code>live-translate-v&lt;version&gt;</code>). <strong>Bump it whenever you ship JS/CSS changes</strong> — the service worker serves static assets cache-first, so without a bump browsers keep running the previous scripts after a rebuild (HTML is network-first and updates immediately).</td>
+      </tr>
+      </tbody>
+      </table>
+      <h2 id="speech-to-text">Speech-to-text</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>WHISPER_ENABLED</code></td>
+      <td><code>true</code></td>
+      <td>Enable server-side Whisper STT.</td>
+      </tr>
+      <tr>
+      <td><code>WHISPER_MODEL</code></td>
+      <td><code>tiny</code></td>
+      <td><code>tiny</code> / <code>base</code> / <code>small</code> / <code>medium</code> / <code>large-v3</code>.</td>
+      </tr>
+      <tr>
+      <td><code>WHISPER_USE_GPU</code></td>
+      <td><code>false</code></td>
+      <td>Use GPU if available.</td>
+      </tr>
+      <tr>
+      <td><code>WHISPER_PRELOAD_ON_STARTUP</code></td>
+      <td><code>true</code></td>
+      <td>Pre-load the model at startup (faster first use; delays readiness).</td>
+      </tr>
+      <tr>
+      <td><code>WHISPER_MODEL_DIR</code></td>
+      <td><code>/data/whisper-model</code></td>
+      <td>Cache directory for downloaded Whisper models.</td>
+      </tr>
+      <tr>
+      <td><code>STT_DIARIZATION_ENABLED</code></td>
+      <td><code>false</code></td>
+      <td>Enable <code>POST /api/sessions/&lt;id&gt;/diarize</code>, which attributes speakers in a session <strong>recording</strong> using a diarizing STT model (e.g. <code>gpt-4o-transcribe-diarize</code>) and writes the labels back onto the session messages. Not needed for live two-panel conversations: each panel has its own microphone, so the channel already identifies the speaker.</td>
+      </tr>
+      </tbody>
+      </table>
+      <h3 id="which-engine-runs">Which engine runs</h3>
+      <p>The <strong>STT Engine</strong> setting in the UI picks between three engines:</p>
+      <table>
+      <thead>
+      <tr>
+      <th>Engine</th>
+      <th>Where it runs</th>
+      <th>Works offline</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Web Speech API (browser)</td>
+      <td>The browser's <strong>on-device</strong> model where it has one (Chrome/Edge 138+), otherwise the browser vendor's cloud service</td>
+      <td>Yes, when the on-device model is installed</td>
+      </tr>
+      <tr>
+      <td>Whisper (server-side)</td>
+      <td><code>whisper_manager.py</code> in this container</td>
+      <td>Yes</td>
+      </tr>
+      <tr>
+      <td>AI Provider (cloud STT)</td>
+      <td>The selected LLM provider</td>
+      <td>No</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>The browser engine is tried on-device first (<code>processLocally</code>), because that is the only way it works without internet. Chrome/Edge expose <code>SpeechRecognition.available()</code> / <code>.install()</code>; the first microphone click downloads the language pack (once per language, tens of MB — Chromium only allows <code>install()</code> from a user gesture, so if the download does not start the app asks you to press the microphone once more). Once installed, Browser recognition works with the network disconnected. Some languages have no on-device pack (Edge reports French as <code>unavailable</code>, for example) — Settings → Speech Settings tells you which case you are in.</p>
+      <p>Where the browser has no on-device model, the engine falls back to the vendor's cloud service — and when that is unreachable, the client switches to <strong>server-side Whisper</strong> for the session (immediately, if the server already reports itself offline). Each switch is announced, and the microphone status line shows <code>Whisper (local)</code> while it is recording. Whisper fallback requires <code>WHISPER_ENABLED=true</code>; without it the browser engine just keeps retrying.</p>
+      <p>The saved engine preference is never overwritten by a fallback — pick a different engine in Settings to go back.</p>
+      <h2 id="security">Security</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>SECRET_KEY</code></td>
+      <td><em>(persisted)</em></td>
+      <td>Flask signing key. Set a stable random value in production. If unset, the container entrypoint generates one, persists it to <code>/data/.secrets</code>, and reuses it on restart.</td>
+      </tr>
+      <tr>
+      <td><code>SECRETS</code></td>
+      <td><em>(persisted)</em></td>
+      <td>Key for signing share/session tokens <strong>and encrypting stored API keys</strong> (Fernet). <code>openssl rand -hex 32</code>. Keep it stable — if it changes, previously-encrypted keys become unreadable. If unset, the entrypoint persists it to <code>/data/.secrets</code> and reuses it on restart, so restarts no longer invalidate stored keys.</td>
+      </tr>
+      <tr>
+      <td><code>REQUIRE_SECRETS</code></td>
+      <td><code>true</code></td>
+      <td>When <code>true</code>, the entrypoint logs a warning if <code>SECRET_KEY</code>/<code>SECRETS</code> were auto-generated; set them explicitly for production.</td>
+      </tr>
+      <tr>
+      <td><code>CORS_ALLOWED_ORIGINS</code></td>
+      <td><em>(empty = same-origin)</em></td>
+      <td>Empty allows any host the app is served from (localhost, LAN IP, your domain) and denies cross-origin. Provide a comma-separated list to allow extra cross-origins, or <code>*</code> (insecure).</td>
+      </tr>
+      <tr>
+      <td><code>TRUST_PROXY</code></td>
+      <td><code>false</code></td>
+      <td>Set <code>true</code> behind a trusted HTTPS reverse proxy to honor <code>X-Forwarded-Proto/Host</code> (needed for same-origin over HTTPS on a domain).</td>
+      </tr>
+      <tr>
+      <td><code>MAX_UPLOAD_MB</code></td>
+      <td><code>25</code></td>
+      <td>Max request/upload size in MB (returns 413 beyond).</td>
+      </tr>
+      <tr>
+      <td><code>LOGS_ACCESS_TOKEN</code></td>
+      <td><em>(unset)</em></td>
+      <td>If unset, <code>/api/logs</code> is disabled (404). If set, requires a matching bearer token.</td>
+      </tr>
+      <tr>
+      <td><code>CONTENT_SECURITY_POLICY</code></td>
+      <td><em>(built-in)</em></td>
+      <td>Override the CSP header.</td>
+      </tr>
+      </tbody>
+      </table>
+      <h2 id="websocket-socketio">WebSocket (Socket.IO)</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>SOCKETIO_CORS_CREDENTIALS</code></td>
+      <td><code>true</code></td>
+      <td>Allow cookies with Socket.IO CORS requests. Keep disabled with a wildcard origin.</td>
+      </tr>
+      <tr>
+      <td><code>SOCKETIO_PING_TIMEOUT</code></td>
+      <td><code>60</code></td>
+      <td>Socket.IO ping timeout (seconds).</td>
+      </tr>
+      <tr>
+      <td><code>SOCKETIO_PING_INTERVAL</code></td>
+      <td><code>25</code></td>
+      <td>Socket.IO ping interval (seconds).</td>
+      </tr>
+      </tbody>
+      </table>
+      <h2 id="authentication-optional-phase-2">Authentication (optional, Phase 2+)</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>ALLOW_AUTH</code></td>
+      <td><code>true</code></td>
+      <td>Master switch for accounts. When off, the app is fully anonymous and <code>/auth/*</code> returns 404.</td>
+      </tr>
+      <tr>
+      <td><code>REQUIRE_AUTH</code></td>
+      <td><code>true</code></td>
+      <td>When <code>true</code> (and <code>ALLOW_AUTH</code>), anonymous access to functional API routes (translation, sessions, glossaries, settings) is rejected with 401. Public/info/auth endpoints (<code>/health</code>, <code>/docs</code>, <code>/static/</code>, <code>/join/</code>, <code>/auth/*</code>, <code>/api/config</code>, <code>/api/languages</code>, <code>/api/libretranslate/status</code>, <code>/api/offline-status</code>) remain reachable. Guest logins still work when <code>ALLOW_GUEST_LOGIN=true</code>.</td>
+      </tr>
+      <tr>
+      <td><code>ALLOW_USER_REGISTRATION</code></td>
+      <td><code>true</code></td>
+      <td>Enable <code>POST /auth/register</code>. First account becomes admin.</td>
+      </tr>
+      <tr>
+      <td><code>ALLOW_GUEST_LOGIN</code></td>
+      <td><code>true</code></td>
+      <td>Allow anonymous guest logins (issues a short-lived token).</td>
+      </tr>
+      <tr>
+      <td><code>GUEST_TTL_HOURS</code></td>
+      <td><code>24</code></td>
+      <td>Guest session lifetime (hours).</td>
+      </tr>
+      <tr>
+      <td><code>JWT_TTL_SECONDS</code></td>
+      <td><code>86400</code></td>
+      <td>Access-token lifetime.</td>
+      </tr>
+      <tr>
+      <td><code>LOGIN_RATE_MAX</code></td>
+      <td><code>5</code></td>
+      <td>Max failed logins per window per IP.</td>
+      </tr>
+      <tr>
+      <td><code>LOGIN_RATE_WINDOW</code></td>
+      <td><code>900</code></td>
+      <td>Rate-limit window (seconds).</td>
+      </tr>
+      <tr>
+      <td><code>REGISTER_RATE_MAX</code></td>
+      <td><code>3</code></td>
+      <td>Max registrations per window per IP.</td>
+      </tr>
+      <tr>
+      <td><code>REGISTER_RATE_WINDOW</code></td>
+      <td><code>3600</code></td>
+      <td>Registration rate-limit window (seconds).</td>
+      </tr>
+      <tr>
+      <td><code>SHARE_CODE_TTL</code></td>
+      <td><code>86400</code></td>
+      <td>Session share-code lifetime (seconds).</td>
+      </tr>
+      <tr>
+      <td><code>USERS_DB</code></td>
+      <td><code>/data/users.db</code></td>
+      <td>SQLite path for accounts.</td>
+      </tr>
+      <tr>
+      <td><code>ALLOW_CLIENT_API_KEYS</code></td>
+      <td><code>true</code></td>
+      <td>Allow clients to supply their own provider API keys via request headers.</td>
+      </tr>
+      </tbody>
+      </table>
+      <h2 id="analytics-optional-phase-5">Analytics (optional, Phase 5)</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>GOOGLE_ANALYTICS_KEY</code></td>
+      <td><em>(empty)</em></td>
+      <td>GA measurement ID. Empty = disabled (offline-safe).</td>
+      </tr>
+      <tr>
+      <td><code>ENABLE_SERVER_ANALYTICS</code></td>
+      <td><code>true</code> (Compose) / <code>false</code> (code default)</td>
+      <td>Track aggregate counters (no PII), viewable in the admin panel. When off, counter collection is a no-op.</td>
+      </tr>
+      </tbody>
+      </table>
+      <h2 id="user-settings-datasettingsjson">User settings (<code>/data/settings.json</code>)</h2>
+      <p>Per-user preferences managed from <strong>Settings</strong> in the UI via <code>/api/settings</code>
+      (not environment variables).</p>
+      <table>
+      <thead>
+      <tr>
+      <th>Key</th>
+      <th>Default</th>
+      <th>Description</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>context_enabled</code></td>
+      <td><code>true</code></td>
+      <td>Send recent turns to the LLM as conversation memory so it can resolve pronouns and hold terminology across a conversation. Cleared when switching sessions and re-seeded from session history. <strong>LLM engines only</strong> — LibreTranslate is stateless.</td>
+      </tr>
+      <tr>
+      <td><code>context_max_items</code></td>
+      <td><code>6</code></td>
+      <td>How many recent turns to remember. Bounded server-side to 12 items / 4000 characters per request.</td>
+      </tr>
+      <tr>
+      <td><code>context_max_chars</code></td>
+      <td><code>1200</code></td>
+      <td>Character budget for remembered turns; oldest turns are dropped first.</td>
+      </tr>
+      <tr>
+      <td><code>glossary_mode</code></td>
+      <td><code>prompt</code></td>
+      <td>How AI / LLM engines apply glossary terms: <code>prompt</code> (tell the model the required terms and their meanings — most natural wording), <code>substitute</code> (pre-replace terms before translating — exact but can read stiffly), or <code>both</code>. LibreTranslate always substitutes.</td>
+      </tr>
+      <tr>
+      <td><code>speaker_left_name</code></td>
+      <td><code>Speaker 1</code></td>
+      <td>Default display name for the left panel's speaker. Sessions can override it via their own <code>speaker_names</code> map (click a speaker label in session history to rename).</td>
+      </tr>
+      <tr>
+      <td><code>speaker_right_name</code></td>
+      <td><code>Speaker 2</code></td>
+      <td>Default display name for the right panel's speaker.</td>
+      </tr>
+      <tr>
+      <td><code>stt_diarization</code></td>
+      <td><code>false</code></td>
+      <td>Show/enable speaker diarization for recordings. Requires the server flag <code>STT_DIARIZATION_ENABLED</code>.</td>
+      </tr>
+      <tr>
+      <td><code>a11y_announce_translations</code></td>
+      <td><code>false</code></td>
+      <td>Announce each <strong>finished</strong> translation to screen readers. Interim word-by-word streaming updates are never announced, so each utterance is spoken once.</td>
+      </tr>
+      <tr>
+      <td><code>a11y_announce_source</code></td>
+      <td><code>false</code></td>
+      <td>Include the original spoken text ahead of the translation in announcements.</td>
+      </tr>
+      <tr>
+      <td><code>a11y_announce_mic_state</code></td>
+      <td><code>false</code></td>
+      <td>Announce microphone on/off/unavailable transitions (only real transitions, not the initial state).</td>
+      </tr>
+      <tr>
+      <td><code>a11y_announce_toasts</code></td>
+      <td><code>false</code></td>
+      <td>Announce status notifications. Errors and warnings are announced assertively, everything else politely.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Announcements are delivered through the visually hidden <code>aria-live</code> regions
+      <code>#a11yPoliteRegion</code> and <code>#a11yAssertiveRegion</code>, which sit outside <code>&lt;main&gt;</code> so
+      they keep working while Presentation Mode hides the main content from assistive
+      technology. Message text is tagged with <code>lang</code> and <code>dir="auto"</code> so screen
+      readers pick the correct voice and RTL target languages order correctly.</p>
+      <h2 id="admin-runtime-settings">Admin runtime settings</h2>
+      <p>Managed from the admin panel (<code>/admin</code>) and stored in <code>ADMIN_SETTINGS_FILE</code>
+      (<code>/data/admin_settings.json</code>): <code>allow_public_sessions</code>, <code>allow_session_sharing</code>,
+      <code>enable_analytics</code>, <code>max_sessions_per_user</code>, <code>cache_retention_days</code>.</p>
+      <h2 id="llm-provider-keys">LLM provider keys</h2>
+      <p>Set any of: <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>GOOGLE_API_KEY</code> (Google Gemini),
+      <code>DEEPSEEK_API_KEY</code>, <code>COHERE_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>GROK_API_KEY</code>,
+      <code>MISTRAL_API_KEY</code>, <code>PERPLEXITY_API_KEY</code>, <code>META_API_KEY</code> (Meta AI). Provide via
+      environment or a secrets
+      manager — never commit them. (Note: the Google Gemini provider reads <code>GOOGLE_API_KEY</code>.)</p>
+      <h3 id="local-providers">Local providers</h3>
+      <p><code>ollama</code> and <code>lmstudio</code> need no key: they talk to a server on the machine
+      (<code>OLLAMA_HOST</code>, <code>LMSTUDIO_HOST</code>).</p>
+      <h4 id="local-ollama-control">Local Ollama control</h4>
+      <p><code>ollama</code> also has a small management API used by Settings → Translation →
+      <strong>Local Ollama</strong>, so the app can prepare a backend itself:</p>
+      <table>
+      <thead>
+      <tr>
+      <th>Endpoint</th>
+      <th>Purpose</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>GET /api/ollama/status</code></td>
+      <td>reachable, binary present, installed models, curated catalog with <code>installed</code> flags</td>
+      </tr>
+      <tr>
+      <td><code>POST /api/ollama/start</code></td>
+      <td>start <code>ollama serve</code> when allowed and preload <code>{"model": …}</code> (<code>keep_alive=30m</code>)</td>
+      </tr>
+      <tr>
+      <td><code>POST /api/ollama/pull</code></td>
+      <td>download <code>{"model": …}</code>; poll <code>GET /api/ollama/pull</code> for progress</td>
+      </tr>
+      <tr>
+      <td><code>POST /api/ollama/remove</code></td>
+      <td>delete <code>{"model": …}</code></td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Starting and downloading are gated by <code>OLLAMA_MANAGE_ENABLED</code> (set by the
+      desktop host, never in the Docker image), and the process is located through
+      <code>OLLAMA_EXE</code>, then <code>LT_BIN_DIR</code>, then <code>PATH</code>. Weights go to <code>LT_OLLAMA_MODELS</code>
+      when set, and <code>LT_OLLAMA_DEVICE</code> (<code>auto</code>|<code>cpu</code>|<code>gpu</code>) carries the host page's
+      compute choice into any backend the app starts.</p>
+      <p>The host page's WebLLM card uses the same trick for a different reason: browser
+      weights are per origin, so it lists the catalog and opens
+      <code>/?webllm=&lt;model-id&gt;</code>, where the app preselects that in-browser model, opens
+      Settings → Translation and starts the download.</p>
+      <h4 id="llamacpp-gguf-management">llama.cpp (GGUF) management</h4>
+      <p>The desktop host owns the GGUF engine (<code>host/models.py</code>, <code>host/llamacpp.py</code>) and
+      exposes it on the control port. The app proxies to it server-to-server so the
+      browser stays same-origin:</p>
+      <table>
+      <thead>
+      <tr>
+      <th>App route</th>
+      <th>Forwards to</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>GET /api/gguf/status</code></td>
+      <td><code>GET /api/models</code> (registry, local files, downloads, llama-server)</td>
+      </tr>
+      <tr>
+      <td><code>POST /api/gguf/download</code></td>
+      <td><code>POST /api/models/download</code></td>
+      </tr>
+      <tr>
+      <td><code>POST /api/gguf/download/stop</code></td>
+      <td><code>POST /api/models/download/stop</code></td>
+      </tr>
+      <tr>
+      <td><code>POST /api/gguf/start</code></td>
+      <td><code>POST /api/llamacpp/start</code></td>
+      </tr>
+      <tr>
+      <td><code>POST /api/gguf/stop</code></td>
+      <td><code>POST /api/llamacpp/stop</code></td>
+      </tr>
+      <tr>
+      <td><code>POST /api/gguf/delete</code></td>
+      <td><code>DELETE /api/models/&lt;file&gt;</code></td>
+      </tr>
+      </tbody>
+      </table>
+      <p><code>LT_SIDECAR_URL</code> points the app at the host's service; without it the routes
+      answer 503 and <code>features.local_gguf</code> is false, so the panel stays hidden in a
+      Docker deployment. The catalog is <code>host/models.json</code> (15 verified models,
+      including TranslateGemma and a Japanese-tuned Gemma 2).</p>
+      <p>Gemma-family models served through llama.cpp have no system role, and a long
+      instruction block can come back echoed instead of translated. <code>LLMManager</code>
+      detects that (the reply contains the prompt's own headings) and retries once with
+      the instruction folded into a single user turn, which is the shape those models
+      expect — TranslateGemma translates correctly that way.</p>
+      <p>The model catalog lives in this file at <code>llm.providers.ollama.models</code> and is
+      shared with the host control page, so both always offer the same list.</p>
+      <p>The host page's Ollama card also chooses the accelerator (<code>auto</code>/<code>cpu</code>/<code>gpu</code>,
+      persisted as <code>ollama_device</code> in <code>host.json</code>) and restarts the backend so it takes
+      effect; a CPU-only run sets <code>OLLAMA_NUM_GPU=0</code> and hides the CUDA/ROCm devices.</p>
+      <p><code>webllm</code> needs neither a key nor a server. It is marked <code>client_side</code> in
+      <code>config.json</code> and runs a quantised model in the browser tab with WebGPU, so the
+      translation request never reaches the app server. The runtime is vendored at
+      <code>static/vendor/webllm/web-llm.js</code> (Apache-2.0) and served locally; model weights
+      are downloaded once into the browser's cache and reused offline afterwards
+      (<code>llm.providers.webllm.models</code> in <code>config.json</code> is the catalog shown in
+      Settings). Because it is client-side, glossary terms are fetched from
+      <code>/api/glossaries/context</code> and the finished turn is saved through
+      <code>POST /api/sessions/&lt;id&gt;/messages</code>.</p>
+      <h2 id="paths">Paths</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Variable</th>
+      <th>Default</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>LOG_DIR</code></td>
+      <td><code>/data/logs</code></td>
+      </tr>
+      <tr>
+      <td><code>SESSION_DIR</code></td>
+      <td><code>/data/sessions</code></td>
+      </tr>
+      <tr>
+      <td><code>SESSION_ICON_DIR</code></td>
+      <td><code>/data/session-icons</code></td>
+      </tr>
+      <tr>
+      <td><code>GLOSSARY_DIR</code></td>
+      <td><code>/data/glossaries</code></td>
+      </tr>
+      <tr>
+      <td><code>HF_HOME</code></td>
+      <td><code>/data/cache/huggingface</code></td>
+      </tr>
+      <tr>
+      <td><code>RECORDING_DIR</code></td>
+      <td><code>/data/output</code></td>
+      </tr>
+      <tr>
+      <td><code>SETTINGS_FILE</code></td>
+      <td><code>/data/settings.json</code></td>
+      </tr>
+      </tbody>
+      </table>
+    </main>
+  </div>
+  <script src="../static/icons.js?v=v1.1.0"></script>
+</body>
+</html>

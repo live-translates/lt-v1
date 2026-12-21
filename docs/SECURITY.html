@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Policy — Live Translate Docs</title>
+  <meta name="theme-color" content="#171b24">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' style='stop-color:%238b5cf6'/><stop offset='100%25' style='stop-color:%23a78bfa'/></linearGradient></defs><rect width='100' height='100' rx='14' fill='%230f1117'/><text x='50' y='70' font-family='Arial,sans-serif' font-size='55' font-weight='bold' text-anchor='middle' fill='url(%23g)'>LT</text></svg>">
+  <link rel="stylesheet" href="../static/style.css?v=v1.1.0" />
+  <link rel="stylesheet" href="../static/docs.css?v=v1.1.0" />
+  <link rel="stylesheet" href="../static/pages.css?v=v1.1.0" />
+</head>
+<body class="docs-body">
+  <header class="docs-topbar">
+    <a class="docs-brand" href="../index.html"><span class="docs-logo">LT</span> Live Translate</a>
+    <a class="btn-secondary" href="../index.html"><span data-icon="back"></span> Back to app</a>
+  </header>
+  <div class="docs-layout">
+    <nav class="docs-nav">
+      <h2>Documentation</h2>
+        <a href="PRIVACY_POLICY.html" class="">Privacy Policy</a>
+        <a href="TERMS_OF_SERVICE.html" class="">Terms of Service</a>
+        <a href="ACCEPTABLE_USE_POLICY.html" class="">Acceptable Use Policy</a>
+        <a href="SECURITY.html" class="active">Security Policy</a>
+        <a href="LICENSE.html" class="">License</a>
+        <a href="CODE_OF_CONDUCT.html" class="">Contributor Covenant Code of Conduct</a>
+        <a href="CONTRIBUTING.html" class="">Contributing to Live Translate</a>
+        <a href="CONFIGURATION.html" class="">Configuration Reference</a>
+        <a href="DEPLOYMENT.html" class="">Deployment Guide</a>
+    </nav>
+    <main class="docs-main">
+      <div class="docs-page-notice"><strong>GitHub Pages edition:</strong> this documentation describes the full self-hosted Live Translate server. In this static edition, on-device features and user-configured remote servers work from this browser; Live Translate server-only capabilities are locked.</div>
+      <h1 id="security-policy">Security Policy</h1>
+      <h2 id="supported-versions">Supported Versions</h2>
+      <p>Security fixes are applied to the latest <code>main</code> branch and the most recent
+      published container image.</p>
+      <h2 id="reporting-a-vulnerability">Reporting a Vulnerability</h2>
+      <p>Please report suspected vulnerabilities <strong>privately</strong> — do not open a public
+      issue for security problems.</p>
+      <ol>
+      <li>Use GitHub's <strong>"Report a vulnerability"</strong> (Security → Advisories) on the
+         repository, or contact the maintainer directly.</li>
+      <li>Include a description, reproduction steps, affected version/commit, and
+         impact assessment.</li>
+      <li>Allow reasonable time for a fix before any public disclosure.</li>
+      </ol>
+      <h2 id="handling-of-secrets">Handling of Secrets</h2>
+      <ul>
+      <li>Never commit real credentials. <code>.env</code> is git-ignored; use <code>.env.example</code> as a
+        template and provide secrets via environment variables or a secrets manager.</li>
+      <li>If a credential is ever committed or pushed, treat it as <strong>compromised</strong> and
+        rotate it at the provider immediately — removing it from files does not undo
+        prior exposure (git history and any pushed image retain it).</li>
+      </ul>
+      <h2 id="hardening-checklist-operators">Hardening Checklist (operators)</h2>
+      <ul>
+      <li>Set a stable <code>SECRET_KEY</code> and a <code>SECRETS</code> value (<code>openssl rand -hex 32</code>).</li>
+      <li>Pin <code>CORS_ALLOWED_ORIGINS</code> to your exact origin(s); avoid <code>*</code> in production.</li>
+      <li>Keep <code>/api/logs</code> disabled or protect it with <code>LOGS_ACCESS_TOKEN</code>.</li>
+      <li>Run behind HTTPS (terminate TLS at a reverse proxy).</li>
+      <li>Enable authentication (<code>ALLOW_AUTH=true</code>) for multi-user deployments and set
+        <code>REQUIRE_SECRETS=true</code>.</li>
+      <li>Keep the container non-root (default) and the base image up to date.</li>
+      </ul>
+    </main>
+  </div>
+  <script src="../static/icons.js?v=v1.1.0"></script>
+</body>
+</html>

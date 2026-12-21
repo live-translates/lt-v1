@@ -1,0 +1,585 @@
+/* Live Translate - GitHub Pages edition configuration.
+ * Generated from App/config.json with server-only features locked and
+ * user-configurable remote targets enabled.
+ * Loaded before pages-remote.js, pages-backend.js and app.js.
+ */
+window.LT_PAGES_MODE = true;
+window.LT_PAGES_ASSET_VERSION = "v1.1.0";
+window.LT_PAGES_DEFAULT_SETTINGS = {
+    "ai_auto_correct": true,
+    "force_offline": false,
+    "api_key_priority": "client",
+    "header_title": "Live Translate",
+    "header_logo_data_url": "",
+    "api_keys": {},
+    "provider_models": {
+        "webllm": "Llama-3.2-1B-Instruct-q4f16_1-MLC"
+    },
+    "translation_engine": "llm",
+    "translation_provider": "webllm",
+    "translation_model": "Llama-3.2-1B-Instruct-q4f16_1-MLC",
+    "live_translation": "stream",
+    "interim_debounce_left": 120,
+    "interim_debounce_right": 120,
+    "stt_engine": "web_speech_api",
+    "stt_provider": "groq",
+    "stt_model": "",
+    "whisper_model": "base",
+    "voice_mode": "single",
+    "playback_voices": [],
+    "push_to_talk_left": "",
+    "push_to_talk_right": "",
+    "speech_mode": "standard",
+    "offline_mode": "auto",
+    "offline_strict": false,
+    "a11y_announce_translations": false,
+    "a11y_announce_source": false,
+    "a11y_announce_mic_state": false,
+    "a11y_announce_toasts": false,
+    "context_enabled": true,
+    "context_max_items": 6,
+    "context_max_chars": 1200,
+    "glossary_mode": "prompt",
+    "speaker_left_name": "Speaker 1",
+    "speaker_right_name": "Speaker 2",
+    "stt_diarization": false,
+    "tts_auto_speak": false,
+    "libretranslate_url": "",
+    "libretranslate_api_key": "",
+    "ollama_url": "http://localhost:11434",
+    "lmstudio_url": "http://localhost:1234/v1",
+    "provider_base_urls": {},
+    "server_fallback_webllm": true
+};
+window.LT_PAGES_CONFIG = {
+    "app": {
+        "title": "Live Translate",
+        "subtitle": "",
+        "footer_text": "Live Translate"
+    },
+    "translation": {
+        "default_source_language": "en",
+        "default_target_language": "ja",
+        "simultaneous_targets_limit": 5,
+        "available_languages": [
+            {
+                "code": "auto",
+                "name": "Auto Detect",
+                "source_only": true
+            },
+            {
+                "code": "en",
+                "name": "English"
+            },
+            {
+                "code": "fr",
+                "name": "French"
+            },
+            {
+                "code": "uk",
+                "name": "Ukrainian"
+            },
+            {
+                "code": "ru",
+                "name": "Russian"
+            },
+            {
+                "code": "de",
+                "name": "German"
+            },
+            {
+                "code": "es",
+                "name": "Spanish"
+            },
+            {
+                "code": "it",
+                "name": "Italian"
+            },
+            {
+                "code": "pt",
+                "name": "Portuguese"
+            },
+            {
+                "code": "zh",
+                "name": "Chinese (Simplified)"
+            },
+            {
+                "code": "ja",
+                "name": "Japanese"
+            },
+            {
+                "code": "ko",
+                "name": "Korean"
+            },
+            {
+                "code": "ar",
+                "name": "Arabic"
+            },
+            {
+                "code": "hi",
+                "name": "Hindi"
+            },
+            {
+                "code": "th",
+                "name": "Thai"
+            },
+            {
+                "code": "vi",
+                "name": "Vietnamese"
+            },
+            {
+                "code": "tr",
+                "name": "Turkish"
+            },
+            {
+                "code": "pl",
+                "name": "Polish"
+            },
+            {
+                "code": "nl",
+                "name": "Dutch"
+            },
+            {
+                "code": "sv",
+                "name": "Swedish"
+            },
+            {
+                "code": "da",
+                "name": "Danish"
+            },
+            {
+                "code": "fi",
+                "name": "Finnish"
+            },
+            {
+                "code": "nb",
+                "name": "Norwegian"
+            },
+            {
+                "code": "el",
+                "name": "Greek"
+            },
+            {
+                "code": "cs",
+                "name": "Czech"
+            },
+            {
+                "code": "ro",
+                "name": "Romanian"
+            },
+            {
+                "code": "hu",
+                "name": "Hungarian"
+            },
+            {
+                "code": "he",
+                "name": "Hebrew"
+            },
+            {
+                "code": "id",
+                "name": "Indonesian"
+            },
+            {
+                "code": "ms",
+                "name": "Malay"
+            },
+            {
+                "code": "tl",
+                "name": "Filipino"
+            },
+            {
+                "code": "fa",
+                "name": "Persian"
+            },
+            {
+                "code": "ur",
+                "name": "Urdu"
+            },
+            {
+                "code": "bn",
+                "name": "Bengali"
+            },
+            {
+                "code": "ta",
+                "name": "Tamil"
+            },
+            {
+                "code": "te",
+                "name": "Telugu"
+            },
+            {
+                "code": "sw",
+                "name": "Swahili"
+            }
+        ]
+    },
+    "libretranslate": {
+        "enabled": true,
+        "timeout_seconds": 30
+    },
+    "llm": {
+        "default_provider": "webllm",
+        "request_timeout_seconds": 120,
+        "providers": {
+            "ollama": {
+                "name": "Ollama",
+                "default_host": "localhost",
+                "default_port": 11434,
+                "default_protocol": "http",
+                "requires_key": false,
+                "default_model": "aya:8b",
+                "models": [
+                    {
+                        "name": "translategemma:4b",
+                        "label": "TranslateGemma 4B",
+                        "size_gb": 3.3,
+                        "tags": [
+                            "recommended",
+                            "translation"
+                        ],
+                        "note": "Purpose-built translation model from Google (55 language pairs). Best quality per gigabyte for pure translation."
+                    },
+                    {
+                        "name": "aya:8b",
+                        "label": "Aya 8B",
+                        "size_gb": 4.8,
+                        "tags": [
+                            "recommended",
+                            "multilingual"
+                        ],
+                        "note": "Cohere's 23-language model with strong coverage outside English, including Japanese, Arabic and Hindi."
+                    },
+                    {
+                        "name": "aya-expanse:8b",
+                        "label": "Aya Expanse 8B",
+                        "size_gb": 5.1,
+                        "tags": [
+                            "multilingual"
+                        ],
+                        "note": "Newer Aya; better instruction following and nuance than Aya 8B at a similar size."
+                    },
+                    {
+                        "name": "qwen2.5:3b",
+                        "label": "Qwen2.5 3B",
+                        "size_gb": 1.9,
+                        "tags": [
+                            "fast",
+                            "multilingual"
+                        ],
+                        "note": "Fast and small. Good baseline for en / ja / zh on a laptop without a dedicated GPU."
+                    },
+                    {
+                        "name": "qwen2.5:7b",
+                        "label": "Qwen2.5 7B",
+                        "size_gb": 4.7,
+                        "tags": [
+                            "recommended",
+                            "multilingual"
+                        ],
+                        "note": "Strong Asian-language quality; a good step up from 3B if you have the memory."
+                    },
+                    {
+                        "name": "qwen3:8b",
+                        "label": "Qwen3 8B",
+                        "size_gb": 5.2,
+                        "tags": [
+                            "multilingual"
+                        ],
+                        "note": "Newest Qwen generation: better terminology and idioms, slightly slower."
+                    },
+                    {
+                        "name": "gemma3:4b",
+                        "label": "Gemma 3 4B",
+                        "size_gb": 3.3,
+                        "tags": [
+                            "fast"
+                        ],
+                        "note": "Compact Google model with good European language coverage."
+                    },
+                    {
+                        "name": "gemma2:2b",
+                        "label": "Gemma 2 2B",
+                        "size_gb": 1.6,
+                        "tags": [
+                            "fast"
+                        ],
+                        "note": "Smallest Gemma; use it to confirm the local pipeline works."
+                    },
+                    {
+                        "name": "llama3.2:3b",
+                        "label": "Llama 3.2 3B",
+                        "size_gb": 2.0,
+                        "tags": [
+                            "fast"
+                        ],
+                        "note": "Quick, well-behaved instructions; good for European languages."
+                    },
+                    {
+                        "name": "llama3.1:8b",
+                        "label": "Llama 3.1 8B",
+                        "size_gb": 4.7,
+                        "tags": [
+                            "recommended"
+                        ],
+                        "note": "Dependable all-rounder with excellent English and good multilingual handling."
+                    },
+                    {
+                        "name": "mistral-nemo:12b",
+                        "label": "Mistral Nemo 12B",
+                        "size_gb": 7.1,
+                        "tags": [
+                            "quality"
+                        ],
+                        "note": "Higher quality for long sentences and technical vocabulary; needs about 10 GB of memory."
+                    },
+                    {
+                        "name": "phi4-mini:3.8b",
+                        "label": "Phi-4 Mini 3.8B",
+                        "size_gb": 2.5,
+                        "tags": [
+                            "fast"
+                        ],
+                        "note": "Careful with terminology and formatting at a small size."
+                    },
+                    {
+                        "name": "smollm2:1.7b",
+                        "label": "SmolLM2 1.7B",
+                        "size_gb": 1.1,
+                        "tags": [
+                            "fast"
+                        ],
+                        "note": "Tiny and quick; English-leaning, useful on low-memory machines."
+                    },
+                    {
+                        "name": "tinyllama:latest",
+                        "label": "TinyLlama 1.1B",
+                        "size_gb": 0.6,
+                        "tags": [
+                            "fast"
+                        ],
+                        "note": "Smallest option; only really usable for a smoke test."
+                    }
+                ]
+            },
+            "lmstudio": {
+                "name": "LM Studio",
+                "default_host": "localhost",
+                "default_port": 1234,
+                "default_protocol": "http",
+                "requires_key": false
+            },
+            "webllm": {
+                "name": "WebLLM (in-browser)",
+                "client_side": true,
+                "requires_key": false,
+                "requires_webgpu": true,
+                "default_model": "Qwen2.5-3B-Instruct-q4f16_1-MLC",
+                "models": [
+                    {
+                        "id": "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+                        "label": "Qwen2.5 0.5B Instruct",
+                        "size_gb": 0.4,
+                        "note": "Smallest download. Runs on any WebGPU laptop; use it to try the pipeline."
+                    },
+                    {
+                        "id": "SmolLM2-360M-Instruct-q4f16_1-MLC",
+                        "label": "SmolLM2 360M Instruct",
+                        "size_gb": 0.3,
+                        "note": "Tiniest option; English-leaning and noticeably weaker."
+                    },
+                    {
+                        "id": "TinyLlama-1.1B-Chat-v1.0-q4f16_1-MLC",
+                        "label": "TinyLlama 1.1B Chat",
+                        "size_gb": 0.7,
+                        "note": "Very fast, English-centric."
+                    },
+                    {
+                        "id": "Llama-3.2-1B-Instruct-q4f16_1-MLC",
+                        "label": "Llama 3.2 1B Instruct",
+                        "size_gb": 0.9,
+                        "note": "Fast and good at following the translation instruction. Good first choice."
+                    },
+                    {
+                        "id": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+                        "label": "Qwen2.5 1.5B Instruct",
+                        "size_gb": 1.1,
+                        "note": "Strong multilingual coverage for its size, including Japanese and Chinese."
+                    },
+                    {
+                        "id": "gemma-2-2b-jpn-it-q4f16_1-MLC",
+                        "label": "Gemma 2 2B (Japanese)",
+                        "size_gb": 1.7,
+                        "note": "Tuned for Japanese; the best small option for en → ja and ja → en."
+                    },
+                    {
+                        "id": "Llama-3.2-3B-Instruct-q4f16_1-MLC",
+                        "label": "Llama 3.2 3B Instruct",
+                        "size_gb": 2.0,
+                        "note": "Recommended baseline. Good European language quality, fits 6 GB of GPU memory."
+                    },
+                    {
+                        "id": "Qwen2.5-3B-Instruct-q4f16_1-MLC",
+                        "label": "Qwen2.5 3B Instruct",
+                        "size_gb": 2.1,
+                        "note": "Recommended baseline for Asian languages and general translation."
+                    },
+                    {
+                        "id": "Phi-3.5-mini-instruct-q4f16_1-MLC",
+                        "label": "Phi-3.5 Mini Instruct",
+                        "size_gb": 2.3,
+                        "note": "Careful with terminology and long sentences."
+                    },
+                    {
+                        "id": "Phi-4-mini-instruct-q4f16_1-MLC",
+                        "label": "Phi 4 Mini Instruct",
+                        "size_gb": 2.4,
+                        "note": "Newer Phi; better reasoning, same memory footprint."
+                    },
+                    {
+                        "id": "Qwen3-4B-q4f16_1-MLC",
+                        "label": "Qwen3 4B",
+                        "size_gb": 2.5,
+                        "note": "Newer multilingual family with good instruction following."
+                    },
+                    {
+                        "id": "Qwen2.5-7B-Instruct-q4f16_1-MLC",
+                        "label": "Qwen2.5 7B Instruct",
+                        "size_gb": 4.5,
+                        "note": "Best in-browser quality for Asian languages; wants 8 GB+ of GPU memory."
+                    },
+                    {
+                        "id": "Mistral-7B-Instruct-v0.3-q4f16_1-MLC",
+                        "label": "Mistral 7B Instruct v0.3",
+                        "size_gb": 4.4,
+                        "note": "Broad language support and well-tested instruction following."
+                    },
+                    {
+                        "id": "Llama-3.1-8B-Instruct-q4f16_1-MLC",
+                        "label": "Llama 3.1 8B Instruct",
+                        "size_gb": 4.8,
+                        "note": "Highest in-browser quality; needs a strong GPU to stay live."
+                    }
+                ]
+            },
+            "openai": {
+                "name": "OpenAI",
+                "base_url": "https://api.openai.com/v1",
+                "default_model": "gpt-4o-mini",
+                "stt_supported": true,
+                "stt_models": [
+                    "gpt-4o-mini-transcribe",
+                    "gpt-4o-transcribe",
+                    "gpt-4o-transcribe-diarize",
+                    "whisper-1"
+                ],
+                "stt_default_model": "gpt-4o-mini-transcribe",
+                "requires_key": true
+            },
+            "anthropic": {
+                "name": "Anthropic",
+                "base_url": "https://api.anthropic.com/v1",
+                "default_model": "claude-sonnet-4-5-20250929",
+                "requires_key": true
+            },
+            "gemini": {
+                "name": "Google Gemini",
+                "base_url": "https://generativelanguage.googleapis.com/v1beta",
+                "default_model": "gemini-1.5-flash",
+                "requires_key": true
+            },
+            "deepseek": {
+                "name": "DeepSeek",
+                "base_url": "https://api.deepseek.com/v1",
+                "default_model": "deepseek-chat",
+                "requires_key": true
+            },
+            "cohere": {
+                "name": "Cohere",
+                "base_url": "https://api.cohere.ai/compatibility/v1",
+                "default_model": "command-r-plus",
+                "requires_key": true
+            },
+            "groq": {
+                "name": "Groq",
+                "base_url": "https://api.groq.com/openai/v1",
+                "default_model": "llama-3.3-70b-versatile",
+                "stt_supported": true,
+                "stt_models": [
+                    "whisper-large-v3-turbo",
+                    "whisper-large-v3"
+                ],
+                "stt_default_model": "whisper-large-v3-turbo",
+                "requires_key": true
+            },
+            "grok": {
+                "name": "Grok (X.AI)",
+                "base_url": "https://api.x.ai/v1",
+                "default_model": "grok-beta",
+                "requires_key": true
+            },
+            "mistral": {
+                "name": "Mistral AI",
+                "base_url": "https://api.mistral.ai/v1",
+                "default_model": "mistral-small-latest",
+                "requires_key": true
+            },
+            "perplexity": {
+                "name": "Perplexity",
+                "base_url": "https://api.perplexity.ai",
+                "default_model": "sonar",
+                "requires_key": true
+            },
+            "meta": {
+                "name": "Meta AI",
+                "base_url": "https://api.meta.ai/v1",
+                "default_model": "muse-spark-1.1",
+                "requires_key": true
+            }
+        }
+    },
+    "speech": {
+        "default_engine": "web_speech_api",
+        "whisper_model": "base",
+        "whisper_language": "auto"
+    },
+    "glossary": {
+        "enabled": true,
+        "max_entries_per_glossary": 500
+    },
+    "session": {
+        "auto_save": true,
+        "retention_days": 30
+    },
+    "storage": {
+        "auto_cleanup_enabled": false,
+        "auto_cleanup_days": 30
+    },
+    "features": {
+        "pages_mode": true,
+        "allow_client_api_keys": true,
+        "whisper_enabled": false,
+        "auth_enabled": false,
+        "registration_enabled": false,
+        "require_auth": false,
+        "guest_login_enabled": false,
+        "session_sharing_enabled": false,
+        "local_ollama_manage": false,
+        "local_gguf": false,
+        "local_recording": true,
+        "local_sessions": true,
+        "local_glossaries": true,
+        "in_browser_llm": true,
+        "external_servers": true,
+        "direct_providers": true,
+        "cloud_stt": true,
+        "libretranslate_configurable": true
+    },
+    "server_api_keys": {},
+    "current_user": null,
+    "pages": {
+        "edition": "github-pages",
+        "asset_version": "v1.1.0",
+        "storage": "browser",
+        "notes": "Static GitHub Pages edition. In-browser capabilities and user-configured servers work from the browser; Live Translate server-only capabilities are locked."
+    }
+};

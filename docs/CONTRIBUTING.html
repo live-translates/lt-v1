@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contributing to Live Translate — Live Translate Docs</title>
+  <meta name="theme-color" content="#171b24">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' style='stop-color:%238b5cf6'/><stop offset='100%25' style='stop-color:%23a78bfa'/></linearGradient></defs><rect width='100' height='100' rx='14' fill='%230f1117'/><text x='50' y='70' font-family='Arial,sans-serif' font-size='55' font-weight='bold' text-anchor='middle' fill='url(%23g)'>LT</text></svg>">
+  <link rel="stylesheet" href="../static/style.css?v=v1.1.0" />
+  <link rel="stylesheet" href="../static/docs.css?v=v1.1.0" />
+  <link rel="stylesheet" href="../static/pages.css?v=v1.1.0" />
+</head>
+<body class="docs-body">
+  <header class="docs-topbar">
+    <a class="docs-brand" href="../index.html"><span class="docs-logo">LT</span> Live Translate</a>
+    <a class="btn-secondary" href="../index.html"><span data-icon="back"></span> Back to app</a>
+  </header>
+  <div class="docs-layout">
+    <nav class="docs-nav">
+      <h2>Documentation</h2>
+        <a href="PRIVACY_POLICY.html" class="">Privacy Policy</a>
+        <a href="TERMS_OF_SERVICE.html" class="">Terms of Service</a>
+        <a href="ACCEPTABLE_USE_POLICY.html" class="">Acceptable Use Policy</a>
+        <a href="SECURITY.html" class="">Security Policy</a>
+        <a href="LICENSE.html" class="">License</a>
+        <a href="CODE_OF_CONDUCT.html" class="">Contributor Covenant Code of Conduct</a>
+        <a href="CONTRIBUTING.html" class="active">Contributing to Live Translate</a>
+        <a href="CONFIGURATION.html" class="">Configuration Reference</a>
+        <a href="DEPLOYMENT.html" class="">Deployment Guide</a>
+    </nav>
+    <main class="docs-main">
+      <div class="docs-page-notice"><strong>GitHub Pages edition:</strong> this documentation describes the full self-hosted Live Translate server. In this static edition, on-device features and user-configured remote servers work from this browser; Live Translate server-only capabilities are locked.</div>
+      <h1 id="contributing-to-live-translate">Contributing to Live Translate</h1>
+      <p>Thanks for your interest in improving Live Translate!</p>
+      <h2 id="getting-started">Getting started</h2>
+      <pre><code class="language-bash">git clone https://github.com/jonesckevin/live-translate.git
+      cd live-translate
+      cp .env.example .env          # then edit as needed
+      docker compose up -d --build
+      </code></pre>
+      <p>The app is served at http://localhost:9015.</p>
+      <h2 id="development-workflow">Development workflow</h2>
+      <ul>
+      <li>Keep changes focused and backward compatible. New behavior should be gated
+        behind an environment variable with a safe default.</li>
+      <li>Preserve the anonymous/offline experience: authentication and multi-tenant
+        features are <strong>opt-in</strong> (<code>ALLOW_AUTH</code>), disabled by default.</li>
+      <li>Follow the existing code style (standard library first, small focused modules).</li>
+      </ul>
+      <h2 id="testing">Testing</h2>
+      <p>Integration tests live in <code>tests/</code> and run against a live instance:</p>
+      <pre><code class="language-bash">pip install -r App/requirements-dev.txt
+      BASE_URL=http://localhost:9015 python -m pytest tests -v
+      </code></pre>
+      <p>For auth-dependent tests, start the server with a fresh database and
+      <code>ALLOW_AUTH=true ALLOW_USER_REGISTRATION=true</code>.</p>
+      <h2 id="pull-requests">Pull requests</h2>
+      <ol>
+      <li>Create a feature branch.</li>
+      <li>Add or update tests for your change.</li>
+      <li>Ensure <code>pytest</code> passes and the container builds and starts cleanly.</li>
+      <li>Describe the change and any new configuration in the PR.</li>
+      </ol>
+      <p>By contributing, you agree that your contributions are licensed under the
+      project's <a href="LICENSE.html">MIT License</a>.</p>
+    </main>
+  </div>
+  <script src="../static/icons.js?v=v1.1.0"></script>
+</body>
+</html>
