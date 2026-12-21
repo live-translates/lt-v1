@@ -4,7 +4,7 @@
  * Loaded before pages-remote.js, pages-backend.js and app.js.
  */
 window.LT_PAGES_MODE = true;
-window.LT_PAGES_ASSET_VERSION = "v1.1.0";
+window.LT_PAGES_ASSET_VERSION = "v1.1.2";
 window.LT_PAGES_DEFAULT_SETTINGS = {
     "ai_auto_correct": true,
     "force_offline": false,
@@ -376,6 +376,88 @@ window.LT_PAGES_CONFIG = {
                 "default_model": "Qwen2.5-3B-Instruct-q4f16_1-MLC",
                 "models": [
                     {
+                        "id": "Index-Translate-2B-q4f16_1-MLC",
+                        "label": "Index-Translate 2B (translation)",
+                        "size_gb": 1.0,
+                        "tags": [
+                            "translation",
+                            "recommended",
+                            "multilingual"
+                        ],
+                        "note": "Purpose-built translator covering 150 languages, including glossary, formatting and terminology constraints. Best translation quality per gigabyte; needs about 2.2 GB of GPU memory.",
+                        "model": "https://huggingface.co/chaceday/Index-Translate-2B-q4f16_1-MLC",
+                        "model_lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen3.5-2B-q4f16_1_cs1k-webgpu.wasm",
+                        "vram_required_MB": 2245.44,
+                        "overrides": {
+                            "context_window_size": 4096,
+                            "max_history_size": 1,
+                            "conv_config": {
+                                "stop_token_ids": [
+                                    248046,
+                                    248044
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "Hy-MT2-1.8B-q4f16_1-MLC",
+                        "label": "Hy-MT2 1.8B (translation)",
+                        "size_gb": 0.95,
+                        "tags": [
+                            "translation",
+                            "fast",
+                            "multilingual"
+                        ],
+                        "note": "Tencent's compact translation model. The smallest dedicated translator in the catalog; needs about 1.7 GB of GPU memory.",
+                        "model": "https://huggingface.co/chaceday/Hy-MT2-1.8B-q4f16_1-MLC",
+                        "model_lib": "https://huggingface.co/chaceday/Hy-MT2-1.8B-q4f16_1-MLC/resolve/main/libs/Hy-MT2-1.8B-q4f16_1_cs1k-webgpu.wasm",
+                        "vram_required_MB": 1700,
+                        "overrides": {
+                            "context_window_size": 4096
+                        }
+                    },
+                    {
+                        "id": "Hy-MT2-7B-q4f16_1-MLC",
+                        "label": "Hy-MT2 7B (translation)",
+                        "size_gb": 3.95,
+                        "tags": [
+                            "translation",
+                            "quality",
+                            "multilingual"
+                        ],
+                        "note": "Tencent's 7B translation model. Strong multilingual quality and instruction following; needs about 4.7 GB of GPU memory.",
+                        "model": "https://huggingface.co/chaceday/Hy-MT2-7B-q4f16_1-MLC",
+                        "model_lib": "https://huggingface.co/chaceday/Hy-MT2-7B-q4f16_1-MLC/resolve/main/libs/Hy-MT2-7B-q4f16_1_cs1k-webgpu.wasm",
+                        "vram_required_MB": 4700,
+                        "overrides": {
+                            "context_window_size": 4096
+                        }
+                    },
+                    {
+                        "id": "Index-Translate-9B-q4f16_1-MLC",
+                        "label": "Index-Translate 9B (translation)",
+                        "size_gb": 4.72,
+                        "tags": [
+                            "translation",
+                            "quality",
+                            "multilingual"
+                        ],
+                        "note": "Highest-quality dedicated translator in the catalog (150 languages; glossary, format and terminology constraints). Needs about 6.4 GB of GPU memory.",
+                        "model": "https://huggingface.co/chaceday/Index-Translate-9B-q4f16_1-MLC",
+                        "model_lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen3.5-9B-q4f16_1_cs1k-webgpu.wasm",
+                        "vram_required_MB": 6433.01,
+                        "overrides": {
+                            "context_window_size": 4096,
+                            "max_history_size": 1,
+                            "conv_config": {
+                                "stop_token_ids": [
+                                    248046,
+                                    248044
+                                ]
+                            }
+                        }
+                    },
+                    {
                         "id": "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
                         "label": "Qwen2.5 0.5B Instruct",
                         "size_gb": 0.4,
@@ -578,7 +660,7 @@ window.LT_PAGES_CONFIG = {
     "current_user": null,
     "pages": {
         "edition": "github-pages",
-        "asset_version": "v1.1.0",
+        "asset_version": "v1.1.2",
         "storage": "browser",
         "notes": "Static GitHub Pages edition. In-browser capabilities and user-configured servers work from the browser; Live Translate server-only capabilities are locked."
     }

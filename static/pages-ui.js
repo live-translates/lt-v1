@@ -36,7 +36,7 @@
         banner.innerHTML = `
             <span class="pages-banner-icon">${icon('lock', 15)}</span>
             <span class="pages-banner-text">
-                <strong>GitHub Pages edition.</strong>
+                <strong>Static edition.</strong>
                 On-device translation (WebLLM / WebGPU), browser speech, TTS, sessions, recordings and glossaries
                 work offline. Connect your own Ollama, LM Studio, LibreTranslate or cloud provider in Settings.
                 Accounts, sharing and server-side Whisper stay locked (<em>Requires server</em>).

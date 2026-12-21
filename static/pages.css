@@ -18,13 +18,17 @@
 .pages-banner-icon {
     display: inline-flex;
     align-items: center;
-    color: var(--accent-secondary);
+    color: var(--warning);
     flex-shrink: 0;
 }
 
 .pages-banner-text {
     flex: 1 1 auto;
     min-width: 0;
+    padding: 5px 10px;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: var(--radius-sm);
+    background: rgba(245, 158, 11, 0.16);
 }
 
 .pages-banner-text strong {

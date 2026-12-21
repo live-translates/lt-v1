@@ -97,6 +97,27 @@
         return entry?.label || id;
     }
 
+    // Catalog entries that carry their own WebLLM model config (model +
+    // model_lib) are appended to the runtime's prebuilt model_list. This is how
+    // translation-focused MLC builds hosted on Hugging Face run without being
+    // baked into the vendored runtime.
+    function appConfigFor(mod) {
+        const prebuilt = mod?.prebuiltAppConfig || { model_list: [] };
+        const base = Array.isArray(prebuilt.model_list) ? prebuilt.model_list : [];
+        const known = new Set(base.map((m) => m.model_id));
+        const custom = entries()
+            .filter((m) => m.model && m.model_lib && !known.has(m.id))
+            .map((m) => ({
+                model: m.model,
+                model_id: m.id,
+                model_lib: m.model_lib,
+                vram_required_MB: Number(m.vram_required_MB) || 0,
+                low_resource_required: false,
+                overrides: m.overrides || { context_window_size: 4096 },
+            }));
+        return custom.length ? Object.assign({}, prebuilt, { model_list: base.concat(custom) }) : prebuilt;
+    }
+
     /* ------------------------------------------------------------ config */
     /** Accept the app's config document (app.js calls this after /api/config). */
     function configure(config) {
@@ -179,7 +200,7 @@
         const mod = libModule || await lib();
         if (typeof mod.hasModelInCache !== 'function') { return false; }
         try {
-            return !!(await mod.hasModelInCache(id, mod.prebuiltAppConfig || undefined));
+            return !!(await mod.hasModelInCache(id, appConfigFor(mod)));
         } catch (e) {
             return false;
         }
@@ -187,7 +208,7 @@
 
     async function modelsInRuntime() {
         const mod = await lib();
-        const list = mod.prebuiltAppConfig?.model_list || [];
+        const list = appConfigFor(mod).model_list || [];
         return list.map((m) => m.model_id || m.model || m.id).filter(Boolean);
     }
 
@@ -251,6 +272,7 @@
             if (state.engine) { unload(); }
 
             const engine = await mod.CreateMLCEngine(id, {
+                appConfig: appConfigFor(mod),
                 initProgressCallback: (report) => {
                     const ratio = typeof report?.progress === 'number' ? report.progress : 0;
                     state.progress = Math.max(0, Math.min(100, Math.round(ratio * 100)));
@@ -302,7 +324,7 @@
         if (typeof mod.deleteModelAllInfoInCache !== 'function') { return false; }
         if (state.model === id) { unload(); }
         try {
-            await mod.deleteModelAllInfoInCache(id, mod.prebuiltAppConfig || undefined);
+            await mod.deleteModelAllInfoInCache(id, appConfigFor(mod));
         } catch (e) {
             return false;
         }
