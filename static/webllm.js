@@ -1,4 +1,4 @@
-/* WebLLM provider — translation that runs in this browser tab.
+/* WebLLM provider – translation that runs in this browser tab.
  *
  * WebLLM executes a quantised LLM with WebGPU, so the words never leave the
  * machine and no server, install or account is involved. The runtime is served
@@ -97,25 +97,53 @@
         return entry?.label || id;
     }
 
+    // Relative model/model_lib URLs resolve against the page, so a locally
+    // mirrored model can use root-relative paths on any host.
+    function absoluteUrl(url) {
+        if (!url) { return url; }
+        try { return new URL(url, document.baseURI).href; } catch (e) { return url; }
+    }
+
     // Catalog entries that carry their own WebLLM model config (model +
-    // model_lib) are appended to the runtime's prebuilt model_list. This is how
-    // translation-focused MLC builds hosted on Hugging Face run without being
-    // baked into the vendored runtime.
+    // model_lib) override a runtime-shipped model (same id, e.g. a local
+    // mirror) or are appended to the runtime's prebuilt model_list. This is how
+    // translation-focused MLC builds and locally hosted copies run without
+    // being baked into the vendored runtime.
     function appConfigFor(mod) {
         const prebuilt = mod?.prebuiltAppConfig || { model_list: [] };
         const base = Array.isArray(prebuilt.model_list) ? prebuilt.model_list : [];
-        const known = new Set(base.map((m) => m.model_id));
-        const custom = entries()
-            .filter((m) => m.model && m.model_lib && !known.has(m.id))
-            .map((m) => ({
-                model: m.model,
+        const overrides = new Map();
+        for (const m of entries()) {
+            if (m.model && m.model_lib) { overrides.set(m.id, m); }
+        }
+        if (!overrides.size) { return prebuilt; }
+
+        const list = base.map((item) => {
+            const local = overrides.get(item.model_id);
+            if (!local) { return item; }
+            const patched = Object.assign({}, item, {
+                model: absoluteUrl(local.model),
+                model_lib: absoluteUrl(local.model_lib),
+            });
+            if (local.model_manifest) { patched.model_manifest = local.model_manifest; }
+            if (local.overrides) { patched.overrides = local.overrides; }
+            return patched;
+        });
+        const known = new Set(list.map((m) => m.model_id));
+        for (const m of overrides.values()) {
+            if (known.has(m.id)) { continue; }
+            const extra = {
+                model: absoluteUrl(m.model),
                 model_id: m.id,
-                model_lib: m.model_lib,
+                model_lib: absoluteUrl(m.model_lib),
                 vram_required_MB: Number(m.vram_required_MB) || 0,
                 low_resource_required: false,
                 overrides: m.overrides || { context_window_size: 4096 },
-            }));
-        return custom.length ? Object.assign({}, prebuilt, { model_list: base.concat(custom) }) : prebuilt;
+            };
+            if (m.model_manifest) { extra.model_manifest = m.model_manifest; }
+            list.push(extra);
+        }
+        return Object.assign({}, prebuilt, { model_list: list });
     }
 
     /* ------------------------------------------------------------ config */

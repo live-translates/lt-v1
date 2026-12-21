@@ -3,7 +3,7 @@
 
     /* ==== Surfaces ====
        Neutral matte charcoal, shared with Cross-Canvas-Art-Studio and
-       B&B Shuffle. Deliberately NO purple tint in the page background —
+       B&B Shuffle. Deliberately NO purple tint in the page background –
        the accent must read as an accent, not as the atmosphere. */
     --bg-primary: #171b24;
     --bg-secondary: #1f2531;
@@ -18,7 +18,7 @@
     --accent-secondary: #a78bfa;
     --accent-tertiary: #c4b5fd;
     --accent-soft: rgba(139, 92, 246, 0.14);
-    /* Kept for compatibility as a SOFT TINT only — never used as a halo. */
+    /* Kept for compatibility as a SOFT TINT only – never used as a halo. */
     --accent-glow: var(--accent-soft);
 
     --text-primary: #e7eaf0;
@@ -32,7 +32,7 @@
     /* Legacy aliases: app.js injects inline styles that reference these bare
        names (concept-glossary renderer, storage notice). They were never
        defined, which silently invalidated ~20 declarations at computed-value
-       time — those panels rendered with no borders or backgrounds. */
+       time – those panels rendered with no borders or backgrounds. */
     --bg: var(--bg-primary);
     --border: var(--border-color);
     --text: var(--text-primary);
@@ -76,7 +76,7 @@
     --transition-fast: 120ms ease;
     --transition-normal: 150ms ease;
     --transition-smooth: 200ms ease;
-    /* No springy/bounce easing anywhere — motion is functional only. */
+    /* No springy/bounce easing anywhere – motion is functional only. */
     --transition-bounce: 150ms ease;
 }
 

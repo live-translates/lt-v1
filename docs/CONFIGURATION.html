@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Configuration Reference — Live Translate Docs</title>
+  <title>Configuration Reference – Live Translate Docs</title>
   <meta name="theme-color" content="#171b24">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Configuration reference for Live Translate: environment variables for translation providers, Whisper speech-to-text, authentication, offline mode, and more.">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Live Translate">
   <meta property="og:locale" content="en_US">
-  <meta property="og:title" content="Configuration Reference — Live Translate Docs">
+  <meta property="og:title" content="Configuration Reference – Live Translate Docs">
   <meta property="og:description" content="Configuration reference for Live Translate: environment variables for translation providers, Whisper speech-to-text, authentication, offline mode, and more.">
   <meta property="og:url" content="https://live-translate.4n6post.com/docs/CONFIGURATION.html">
   <meta property="og:image" content="https://live-translate.4n6post.com/static/icons/og-image.png">
@@ -21,17 +21,17 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Live Translate app preview showing English and French conversation panels with real-time translation">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Configuration Reference — Live Translate Docs">
+  <meta name="twitter:title" content="Configuration Reference – Live Translate Docs">
   <meta name="twitter:description" content="Configuration reference for Live Translate: environment variables for translation providers, Whisper speech-to-text, authentication, offline mode, and more.">
   <meta name="twitter:image" content="https://live-translate.4n6post.com/static/icons/og-image.png">
   <meta name="twitter:image:alt" content="Live Translate app preview showing English and French conversation panels with real-time translation">
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="icon" type="image/svg+xml" href="../static/icons/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="../static/icons/favicon-32x32.png?v=v1.1.8">
-  <link rel="apple-touch-icon" href="../static/icons/apple-touch-icon.png?v=v1.1.8">
-  <link rel="stylesheet" href="../static/style.css?v=v1.1.8" />
-  <link rel="stylesheet" href="../static/docs.css?v=v1.1.8" />
-  <link rel="stylesheet" href="../static/pages.css?v=v1.1.8" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../static/icons/favicon-32x32.png?v=v1.1.9">
+  <link rel="apple-touch-icon" href="../static/icons/apple-touch-icon.png?v=v1.1.9">
+  <link rel="stylesheet" href="../static/style.css?v=v1.1.9" />
+  <link rel="stylesheet" href="../static/docs.css?v=v1.1.9" />
+  <link rel="stylesheet" href="../static/pages.css?v=v1.1.9" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -47,7 +47,7 @@
       "@type": "WebPage",
       "@id": "https://live-translate.4n6post.com/docs/CONFIGURATION.html#webpage",
       "url": "https://live-translate.4n6post.com/docs/CONFIGURATION.html",
-      "name": "Configuration Reference — Live Translate Docs",
+      "name": "Configuration Reference – Live Translate Docs",
       "description": "Configuration reference for Live Translate: environment variables for translation providers, Whisper speech-to-text, authentication, offline mode, and more.",
       "inLanguage": "en",
       "isPartOf": {
@@ -169,7 +169,7 @@
       <tr>
       <td><code>ASSET_VERSION</code></td>
       <td><code>1.0.4</code></td>
-      <td>Cache-busting version for JS/CSS. It tags every static asset URL in the templates <strong>and</strong> becomes the service worker cache name (<code>live-translate-v&lt;version&gt;</code>). <strong>Bump it whenever you ship JS/CSS changes</strong> — the service worker serves static assets cache-first, so without a bump browsers keep running the previous scripts after a rebuild (HTML is network-first and updates immediately).</td>
+      <td>Cache-busting version for JS/CSS. It tags every static asset URL in the templates <strong>and</strong> becomes the service worker cache name (<code>live-translate-v&lt;version&gt;</code>). <strong>Bump it whenever you ship JS/CSS changes</strong> – the service worker serves static assets cache-first, so without a bump browsers keep running the previous scripts after a rebuild (HTML is network-first and updates immediately).</td>
       </tr>
       </tbody>
       </table>
@@ -243,9 +243,9 @@
       </tr>
       </tbody>
       </table>
-      <p>The browser engine is tried on-device first (<code>processLocally</code>), because that is the only way it works without internet. Chrome/Edge expose <code>SpeechRecognition.available()</code> / <code>.install()</code>; the first microphone click downloads the language pack (once per language, tens of MB — Chromium only allows <code>install()</code> from a user gesture, so if the download does not start the app asks you to press the microphone once more). Once installed, Browser recognition works with the network disconnected. Some languages have no on-device pack (Edge reports French as <code>unavailable</code>, for example) — Settings → Speech Settings tells you which case you are in.</p>
-      <p>Where the browser has no on-device model, the engine falls back to the vendor's cloud service — and when that is unreachable, the client switches to <strong>server-side Whisper</strong> for the session (immediately, if the server already reports itself offline). Each switch is announced, and the microphone status line shows <code>Whisper (local)</code> while it is recording. Whisper fallback requires <code>WHISPER_ENABLED=true</code>; without it the browser engine just keeps retrying.</p>
-      <p>The saved engine preference is never overwritten by a fallback — pick a different engine in Settings to go back.</p>
+      <p>The browser engine is tried on-device first (<code>processLocally</code>), because that is the only way it works without internet. Chrome/Edge expose <code>SpeechRecognition.available()</code> / <code>.install()</code>; the first microphone click downloads the language pack (once per language, tens of MB – Chromium only allows <code>install()</code> from a user gesture, so if the download does not start the app asks you to press the microphone once more). Once installed, Browser recognition works with the network disconnected. Some languages have no on-device pack (Edge reports French as <code>unavailable</code>, for example) – Settings → Speech Settings tells you which case you are in.</p>
+      <p>Where the browser has no on-device model, the engine falls back to the vendor's cloud service – and when that is unreachable, the client switches to <strong>server-side Whisper</strong> for the session (immediately, if the server already reports itself offline). Each switch is announced, and the microphone status line shows <code>Whisper (local)</code> while it is recording. Whisper fallback requires <code>WHISPER_ENABLED=true</code>; without it the browser engine just keeps retrying.</p>
+      <p>The saved engine preference is never overwritten by a fallback – pick a different engine in Settings to go back.</p>
       <h2 id="security">Security</h2>
       <table>
       <thead>
@@ -264,7 +264,7 @@
       <tr>
       <td><code>SECRETS</code></td>
       <td><em>(persisted)</em></td>
-      <td>Key for signing share/session tokens <strong>and encrypting stored API keys</strong> (Fernet). <code>openssl rand -hex 32</code>. Keep it stable — if it changes, previously-encrypted keys become unreadable. If unset, the entrypoint persists it to <code>/data/.secrets</code> and reuses it on restart, so restarts no longer invalidate stored keys.</td>
+      <td>Key for signing share/session tokens <strong>and encrypting stored API keys</strong> (Fernet). <code>openssl rand -hex 32</code>. Keep it stable – if it changes, previously-encrypted keys become unreadable. If unset, the entrypoint persists it to <code>/data/.secrets</code> and reuses it on restart, so restarts no longer invalidate stored keys.</td>
       </tr>
       <tr>
       <td><code>REQUIRE_SECRETS</code></td>
@@ -439,7 +439,7 @@
       <tr>
       <td><code>context_enabled</code></td>
       <td><code>true</code></td>
-      <td>Send recent turns to the LLM as conversation memory so it can resolve pronouns and hold terminology across a conversation. Cleared when switching sessions and re-seeded from session history. <strong>LLM engines only</strong> — LibreTranslate is stateless.</td>
+      <td>Send recent turns to the LLM as conversation memory so it can resolve pronouns and hold terminology across a conversation. Cleared when switching sessions and re-seeded from session history. <strong>LLM engines only</strong> – LibreTranslate is stateless.</td>
       </tr>
       <tr>
       <td><code>context_max_items</code></td>
@@ -454,7 +454,7 @@
       <tr>
       <td><code>glossary_mode</code></td>
       <td><code>prompt</code></td>
-      <td>How AI / LLM engines apply glossary terms: <code>prompt</code> (tell the model the required terms and their meanings — most natural wording), <code>substitute</code> (pre-replace terms before translating — exact but can read stiffly), or <code>both</code>. LibreTranslate always substitutes.</td>
+      <td>How AI / LLM engines apply glossary terms: <code>prompt</code> (tell the model the required terms and their meanings – most natural wording), <code>substitute</code> (pre-replace terms before translating – exact but can read stiffly), or <code>both</code>. LibreTranslate always substitutes.</td>
       </tr>
       <tr>
       <td><code>speaker_left_name</code></td>
@@ -507,7 +507,7 @@
       <code>DEEPSEEK_API_KEY</code>, <code>COHERE_API_KEY</code>, <code>GROQ_API_KEY</code>, <code>GROK_API_KEY</code>,
       <code>MISTRAL_API_KEY</code>, <code>PERPLEXITY_API_KEY</code>, <code>META_API_KEY</code> (Meta AI). Provide via
       environment or a secrets
-      manager — never commit them. (Note: the Google Gemini provider reads <code>GOOGLE_API_KEY</code>.)</p>
+      manager – never commit them. (Note: the Google Gemini provider reads <code>GOOGLE_API_KEY</code>.)</p>
       <h3 id="local-providers">Local providers</h3>
       <p><code>ollama</code> and <code>lmstudio</code> need no key: they talk to a server on the machine
       (<code>OLLAMA_HOST</code>, <code>LMSTUDIO_HOST</code>).</p>
@@ -595,7 +595,7 @@
       instruction block can come back echoed instead of translated. <code>LLMManager</code>
       detects that (the reply contains the prompt's own headings) and retries once with
       the instruction folded into a single user turn, which is the shape those models
-      expect — TranslateGemma translates correctly that way.</p>
+      expect – TranslateGemma translates correctly that way.</p>
       <p>The model catalog lives in this file at <code>llm.providers.ollama.models</code> and is
       shared with the host control page, so both always offer the same list.</p>
       <p>The host page's Ollama card also chooses the accelerator (<code>auto</code>/<code>cpu</code>/<code>gpu</code>,
@@ -651,6 +651,6 @@
       </table>
     </main>
   </div>
-  <script src="../static/icons.js?v=v1.1.8"></script>
+  <script src="../static/icons.js?v=v1.1.9"></script>
 </body>
 </html>

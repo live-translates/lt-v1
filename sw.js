@@ -12,7 +12,7 @@
  *
  * Bump VERSION whenever static assets change so browsers pick up the new files.
  */
-const VERSION = 'v1.1.8';
+const VERSION = 'v1.1.9';
 const CACHE_NAME = `lt-v1-${VERSION}`;
 const SCOPE_ROOT = new URL('./', self.location.href).href;
 
@@ -58,7 +58,7 @@ const PRECACHE_URLS = [
   'docs/DEPLOYMENT.html',
 ];
 
-const NETWORK_ONLY_PREFIXES = ['/api/', '/socket.io/', '/auth/'];
+const NETWORK_ONLY_PREFIXES = ['/api/', '/socket.io/', '/auth/', '/webllm-models/'];
 
 function isNetworkOnly(pathname) {
   return NETWORK_ONLY_PREFIXES.some((prefix) => pathname.indexOf(prefix) !== -1);

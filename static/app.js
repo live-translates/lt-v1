@@ -1017,7 +1017,7 @@
             wrap.hidden = !busy;
             if (busy) {
                 bar.style.width = Math.max(0, Math.min(100, s.progress || 0)) + '%';
-                textEl.textContent = `${label} — ${s.progress || 0}% ${s.line || ''}`.trim();
+                textEl.textContent = `${label} – ${s.progress || 0}% ${s.line || ''}`.trim();
             } else if (s.status === 'ready' && s.model === modelId) {
                 const size = entry?.size_gb ? ` ${entry.size_gb} GB` : '';
                 textEl.textContent = `${label} loaded${size ? ` (${size.trim()} cached in this browser)` : ''}.`;
@@ -1026,7 +1026,7 @@
             } else if (cached) {
                 textEl.textContent = `${label} is downloaded (${entry?.size_gb ? entry.size_gb + ' GB' : 'cached'}) and stored in this browser. It loads in a few seconds.`;
             } else {
-                textEl.textContent = 'Not downloaded yet — the first load needs an internet connection.';
+                textEl.textContent = 'Not downloaded yet – the first load needs an internet connection.';
             }
 
             stateEl.textContent = busy ? 'Downloading…'
@@ -1465,7 +1465,7 @@
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
                     if (data.needs_download) {
-                        showToast(`${model} is not downloaded yet — use Download model.`, 'warning', 6000);
+                        showToast(`${model} is not downloaded yet – use Download model.`, 'warning', 6000);
                     } else {
                         showToast(data.error || 'Ollama could not start', 'error', 8000);
                     }
@@ -4415,8 +4415,8 @@
         if (qrRow) qrRow.style.display = 'none';
     }
 
-    // An <img src> request cannot carry the Authorization header — only
-    // window.fetch is patched to add it — so /api/qr answers 401 to a plain
+    // An <img src> request cannot carry the Authorization header – only
+    // window.fetch is patched to add it – so /api/qr answers 401 to a plain
     // image request. Fetch it properly instead and inline the SVG as a data:
     // URI: the app's CSP allows data: images but NOT blob:, so an object URL
     // would be blocked. If the fetch fails, show the raw link so it is still
@@ -4444,7 +4444,7 @@
                 linkEl.hidden = false;
                 linkEl.textContent = liveUrl;
             }
-            showToast('QR code unavailable — the shareable link is shown instead', 'warning', 6000);
+            showToast('QR code unavailable – the shareable link is shown instead', 'warning', 6000);
         }
         qrRow.style.display = '';
     }
@@ -5047,7 +5047,7 @@
                     <div class="provider-actions">
                         ${saveButtonHtml}
                         <button class="btn-secondary test-provider" data-provider="${id}">${inBrowser ? 'Check' : 'Test'}</button>
-                        <span class="provider-status" id="provStatus_${id}">—</span>
+                        <span class="provider-status" id="provStatus_${id}">–</span>
                     </div>
                 </div>
             `;
@@ -5677,7 +5677,7 @@
         if (!host) return;
         host.innerHTML = '';
 
-        // Import / Clear All (top toolbar) — available even before any glossary exists.
+        // Import / Clear All (top toolbar) – available even before any glossary exists.
         const toolbar = document.createElement('div');
         toolbar.style.cssText = 'display:flex;justify-content:flex-end;gap:0.4rem;padding-bottom:0.5rem;';
         const importBtn = document.createElement('button');
