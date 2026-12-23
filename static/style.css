@@ -411,7 +411,7 @@ body:has(> .app-main) {
     flex-direction: column;
     flex: 1 1 0;
     min-height: 0;
-    gap: var(--spacing-lg);
+    gap: var(--spacing-md);
 }
 
 .merged-section {
@@ -3200,19 +3200,95 @@ body svg {
 
 /* ===== About / FAQ ===== */
 .seo-about {
-    padding: 28px 24px;
+    flex: 0 0 auto;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-md);
     color: var(--text-secondary);
     line-height: 1.6;
 }
 
-.seo-about h2 {
-    margin-bottom: 10px;
+.seo-about-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text-secondary);
+    transition: color var(--transition-fast), background-color var(--transition-fast);
+    border-radius: var(--radius-md);
+}
+
+.seo-about-summary::-webkit-details-marker {
+    display: none;
+}
+
+.seo-about-summary:hover {
     color: var(--text-primary);
-    font-size: 1.35rem;
-    line-height: 1.25;
+    background: var(--bg-hover);
+}
+
+.seo-about-summary:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: -2px;
+}
+
+.seo-about h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.seo-about-details[open] .seo-about-summary {
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.seo-about-chevron {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-right: 1.8px solid currentColor;
+    border-bottom: 1.8px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform var(--transition-fast);
+    margin-top: -3px;
+}
+
+.seo-about-details[open] .seo-about-chevron {
+    transform: rotate(-135deg);
+    margin-top: 3px;
+}
+
+.seo-about-body {
+    padding: 18px 20px 20px;
+}
+
+/* When the user expands the About/FAQ drawer on desktop, let the page scroll
+   naturally without squashing the conversation panels above it. */
+@media (min-width: 901px) {
+    body:has(.seo-about-details[open]) {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding-bottom: 62px;
+    }
+
+    body:has(.seo-about-details[open]) .app-main,
+    body:has(.seo-about-details[open]) .merged-section {
+        flex: none;
+    }
+
+    body:has(.seo-about-details[open]) .conversation-panels {
+        flex: none;
+        height: max(360px, calc(100dvh - 290px));
+    }
 }
 
 .seo-about-intro {
@@ -3303,8 +3379,8 @@ body svg {
 }
 
 @media (max-width: 600px) {
-    .seo-about {
-        padding: 20px 16px;
+    .seo-about-body {
+        padding: 14px 14px 16px;
     }
 }
 

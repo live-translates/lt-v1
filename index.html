@@ -2,7 +2,7 @@
 <html lang="en" data-lt-require-auth="false">
 <head>
     <meta charset="UTF-8">
-    <meta name="lt-asset-version" content="v1.1.15">
+    <meta name="lt-asset-version" content="v1.1.16">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Live Translate – Real-Time Voice & Text Translator</title>
     <meta name="description" content="Free, open-source real-time translation in your browser: dual-panel voice and text chat with speech-to-text, glossaries, and on-device WebLLM or your own LLM.">
@@ -32,14 +32,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Live Translate">
-    <link rel="manifest" href="manifest.json?v=v1.1.15">
+    <link rel="manifest" href="manifest.json?v=v1.1.16">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="static/icons/favicon.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="static/icons/favicon-32x32.png?v=v1.1.15">
-    <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png?v=v1.1.15">
-    <link rel="stylesheet" href="static/style.css?v=v1.1.15">
-    <link rel="stylesheet" href="static/pages.css?v=v1.1.15">
-    <script defer src="static/pwa.js?v=v1.1.15"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="static/icons/favicon-32x32.png?v=v1.1.16">
+    <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png?v=v1.1.16">
+    <link rel="stylesheet" href="static/style.css?v=v1.1.16">
+    <link rel="stylesheet" href="static/pages.css?v=v1.1.16">
+    <script defer src="static/pwa.js?v=v1.1.16"></script>
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -293,56 +293,63 @@
         </section>
 
         <section class="seo-about" id="about" aria-labelledby="about-title">
-            <h2 id="about-title">Real-time translation in your browser</h2>
-            <p class="seo-about-intro">Live Translate is a free, open-source translator for conversations across languages. It combines side-by-side speaking and typing, speech-to-text, text-to-speech, glossaries, and AI translation that can run entirely on your device with WebLLM, or connect to a server or model provider you choose.</p>
-            <div class="seo-about-grid">
-                <article class="seo-about-card">
-                    <h3>Dual-panel conversations</h3>
-                    <p>Speak or type in two languages side by side, with automatic translation, pronunciation guides, text-to-speech, and a full-screen presentation mode.</p>
-                </article>
-                <article class="seo-about-card">
-                    <h3>On-device AI translation</h3>
-                    <p>Download a quantised WebLLM model once and translate privately with WebGPU. Prefer a local or cloud model? Connect Ollama, LM Studio, llama.cpp, or an OpenAI-compatible provider.</p>
-                </article>
-                <article class="seo-about-card">
-                    <h3>Flexible speech-to-text</h3>
-                    <p>Use the browser's Web Speech engine, on-device language packs, or a local Whisper server for transcription, then replay results with browser voices.</p>
-                </article>
-                <article class="seo-about-card">
-                    <h3>Glossaries and sessions</h3>
-                    <p>Keep terminology consistent with concept glossaries, organize conversations into sessions, and export or summarize transcripts locally.</p>
-                </article>
-            </div>
-            <h3 class="seo-about-subtitle">Frequently asked questions</h3>
-            <div class="seo-about-faq">
-                <div class="seo-about-qa">
-                    <h4>Is Live Translate free to use?</h4>
-                    <p>Live Translate is free and open source under the MIT License. You can use this hosted edition without an account, or self-host the full server with Docker Compose. There is no Live Translate subscription or API markup.</p>
+            <details class="seo-about-details">
+                <summary class="seo-about-summary">
+                    <h2 id="about-title">About Live Translate &mdash; Real-time translation in your browser</h2>
+                    <span class="seo-about-chevron" aria-hidden="true"></span>
+                </summary>
+                <div class="seo-about-body">
+                    <p class="seo-about-intro">Live Translate is a free, open-source translator for conversations across languages. It combines side-by-side speaking and typing, speech-to-text, text-to-speech, glossaries, and AI translation that can run entirely on your device with WebLLM, or connect to a server or model provider you choose.</p>
+                    <div class="seo-about-grid">
+                        <article class="seo-about-card">
+                            <h3>Dual-panel conversations</h3>
+                            <p>Speak or type in two languages side by side, with automatic translation, pronunciation guides, text-to-speech, and a full-screen presentation mode.</p>
+                        </article>
+                        <article class="seo-about-card">
+                            <h3>On-device AI translation</h3>
+                            <p>Download a quantised WebLLM model once and translate privately with WebGPU. Prefer a local or cloud model? Connect Ollama, LM Studio, llama.cpp, or an OpenAI-compatible provider.</p>
+                        </article>
+                        <article class="seo-about-card">
+                            <h3>Flexible speech-to-text</h3>
+                            <p>Use the browser's Web Speech engine, on-device language packs, or a local Whisper server for transcription, then replay results with browser voices.</p>
+                        </article>
+                        <article class="seo-about-card">
+                            <h3>Glossaries and sessions</h3>
+                            <p>Keep terminology consistent with concept glossaries, organize conversations into sessions, and export or summarize transcripts locally.</p>
+                        </article>
+                    </div>
+                    <h3 class="seo-about-subtitle">Frequently asked questions</h3>
+                    <div class="seo-about-faq">
+                        <div class="seo-about-qa">
+                            <h4>Is Live Translate free to use?</h4>
+                            <p>Live Translate is free and open source under the MIT License. You can use this hosted edition without an account, or self-host the full server with Docker Compose. There is no Live Translate subscription or API markup.</p>
+                        </div>
+                        <div class="seo-about-qa">
+                            <h4>Does it work offline?</h4>
+                            <p>The app shell, documentation, and downloaded WebLLM models can run offline after the first visit. Install it as a PWA, download an in-browser model in Settings &rarr; Translation, and use browser speech packs or a local Whisper server for transcription.</p>
+                        </div>
+                        <div class="seo-about-qa">
+                            <h4>Are my conversations private?</h4>
+                            <p>Translation runs on-device with WebLLM, or directly between your browser and the server or API provider you configure. There is no Live Translate proxy, and sessions and keys are stored in this browser's local storage. Only enter API keys on a device you trust.</p>
+                        </div>
+                        <div class="seo-about-qa">
+                            <h4>Can I use my own translation or speech server?</h4>
+                            <p>Yes. Point Live Translate at LibreTranslate, Ollama, LM Studio, llama.cpp, or an OpenAI-compatible cloud provider. You can also run the full self-hosted edition with Whisper, authentication, and server-side sessions.</p>
+                        </div>
+                        <div class="seo-about-qa">
+                            <h4>Which browsers support on-device translation?</h4>
+                            <p>Chrome, Edge, and other Chromium-based browsers with WebGPU (version 113+) can run WebLLM models. Edge's local Translator API and the Web Speech API provide fallbacks, and you can always connect to a remote or self-hosted translation server.</p>
+                        </div>
+                    </div>
+                    <p class="seo-about-links"><strong>Learn more:</strong>
+                        <a href="docs/CONFIGURATION.html">Configuration reference</a>
+                        <a href="docs/DEPLOYMENT.html">Deployment guide</a>
+                        <a href="docs/PRIVACY_POLICY.html">Privacy policy</a>
+                        <a href="docs/LICENSE.html">MIT License</a>
+                        <a href="https://github.com/jonesckevin/live-translate" target="_blank" rel="noopener noreferrer">Full self-hosted edition on GitHub</a>
+                    </p>
                 </div>
-                <div class="seo-about-qa">
-                    <h4>Does it work offline?</h4>
-                    <p>The app shell, documentation, and downloaded WebLLM models can run offline after the first visit. Install it as a PWA, download an in-browser model in Settings &rarr; Translation, and use browser speech packs or a local Whisper server for transcription.</p>
-                </div>
-                <div class="seo-about-qa">
-                    <h4>Are my conversations private?</h4>
-                    <p>Translation runs on-device with WebLLM, or directly between your browser and the server or API provider you configure. There is no Live Translate proxy, and sessions and keys are stored in this browser's local storage. Only enter API keys on a device you trust.</p>
-                </div>
-                <div class="seo-about-qa">
-                    <h4>Can I use my own translation or speech server?</h4>
-                    <p>Yes. Point Live Translate at LibreTranslate, Ollama, LM Studio, llama.cpp, or an OpenAI-compatible cloud provider. You can also run the full self-hosted edition with Whisper, authentication, and server-side sessions.</p>
-                </div>
-                <div class="seo-about-qa">
-                    <h4>Which browsers support on-device translation?</h4>
-                    <p>Chrome, Edge, and other Chromium-based browsers with WebGPU (version 113+) can run WebLLM models. Edge's local Translator API and the Web Speech API provide fallbacks, and you can always connect to a remote or self-hosted translation server.</p>
-                </div>
-            </div>
-            <p class="seo-about-links"><strong>Learn more:</strong>
-                <a href="docs/CONFIGURATION.html">Configuration reference</a>
-                <a href="docs/DEPLOYMENT.html">Deployment guide</a>
-                <a href="docs/PRIVACY_POLICY.html">Privacy policy</a>
-                <a href="docs/LICENSE.html">MIT License</a>
-                <a href="https://github.com/jonesckevin/live-translate" target="_blank" rel="noopener noreferrer">Full self-hosted edition on GitHub</a>
-            </p>
+            </details>
         </section>
     </main>
 
@@ -859,20 +866,20 @@
     </div>
 
     
-    <script src="static/icons.js?v=v1.1.15"></script>
-    <script src="static/i18n-data.js?v=v1.1.15"></script>
-    <script src="static/i18n.js?v=v1.1.15"></script>
-    <script src="static/phonetics-kanji.js?v=v1.1.15"></script>
-    <script src="static/phonetics.js?v=v1.1.15"></script>
-    <script src="static/api-manager.js?v=v1.1.15"></script>
-    <script src="static/speech-manager.js?v=v1.1.15"></script>
-    <script src="static/keyboard-manager.js?v=v1.1.15"></script>
-    <script src="static/pages-config.js?v=v1.1.15"></script>
-    <script src="static/pages-remote.js?v=v1.1.15"></script>
-    <script src="static/pages-backend.js?v=v1.1.15"></script>
-    <script src="static/webllm.js?v=v1.1.15"></script>
-    <script src="static/app.js?v=v1.1.15"></script>
-    <script src="static/auth-widget.js?v=v1.1.15"></script>
-    <script src="static/pages-ui.js?v=v1.1.15"></script>
+    <script src="static/icons.js?v=v1.1.16"></script>
+    <script src="static/i18n-data.js?v=v1.1.16"></script>
+    <script src="static/i18n.js?v=v1.1.16"></script>
+    <script src="static/phonetics-kanji.js?v=v1.1.16"></script>
+    <script src="static/phonetics.js?v=v1.1.16"></script>
+    <script src="static/api-manager.js?v=v1.1.16"></script>
+    <script src="static/speech-manager.js?v=v1.1.16"></script>
+    <script src="static/keyboard-manager.js?v=v1.1.16"></script>
+    <script src="static/pages-config.js?v=v1.1.16"></script>
+    <script src="static/pages-remote.js?v=v1.1.16"></script>
+    <script src="static/pages-backend.js?v=v1.1.16"></script>
+    <script src="static/webllm.js?v=v1.1.16"></script>
+    <script src="static/app.js?v=v1.1.16"></script>
+    <script src="static/auth-widget.js?v=v1.1.16"></script>
+    <script src="static/pages-ui.js?v=v1.1.16"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deployment Guide – Live Translate Docs</title>
+  <title>Deployment Guide â€“ Live Translate Docs</title>
   <meta name="theme-color" content="#171b24">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Deployment guide for Live Translate: Docker Compose setup, HTTPS and reverse proxy, secrets, production checklist, and GPU Whisper options.">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Live Translate">
   <meta property="og:locale" content="en_US">
-  <meta property="og:title" content="Deployment Guide – Live Translate Docs">
+  <meta property="og:title" content="Deployment Guide â€“ Live Translate Docs">
   <meta property="og:description" content="Deployment guide for Live Translate: Docker Compose setup, HTTPS and reverse proxy, secrets, production checklist, and GPU Whisper options.">
   <meta property="og:url" content="https://live-translate.4n6post.com/docs/DEPLOYMENT.html">
   <meta property="og:image" content="https://live-translate.4n6post.com/static/icons/og-image.png">
@@ -21,7 +21,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Live Translate app preview showing English and French conversation panels with real-time translation">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Deployment Guide – Live Translate Docs">
+  <meta name="twitter:title" content="Deployment Guide â€“ Live Translate Docs">
   <meta name="twitter:description" content="Deployment guide for Live Translate: Docker Compose setup, HTTPS and reverse proxy, secrets, production checklist, and GPU Whisper options.">
   <meta name="twitter:image" content="https://live-translate.4n6post.com/static/icons/og-image.png">
   <meta name="twitter:image:alt" content="Live Translate app preview showing English and French conversation panels with real-time translation">
@@ -47,7 +47,7 @@
       "@type": "WebPage",
       "@id": "https://live-translate.4n6post.com/docs/DEPLOYMENT.html#webpage",
       "url": "https://live-translate.4n6post.com/docs/DEPLOYMENT.html",
-      "name": "Deployment Guide – Live Translate Docs",
+      "name": "Deployment Guide â€“ Live Translate Docs",
       "description": "Deployment guide for Live Translate: Docker Compose setup, HTTPS and reverse proxy, secrets, production checklist, and GPU Whisper options.",
       "inLanguage": "en",
       "isPartOf": {
@@ -118,7 +118,7 @@
       <h2 id="1-prerequisites">1. Prerequisites</h2>
       <ul>
       <li>Docker + Docker Compose</li>
-      <li>A reverse proxy terminating <strong>HTTPS</strong> (Caddy, Nginx, Traefik, …)</li>
+      <li>A reverse proxy terminating <strong>HTTPS</strong> (Caddy, Nginx, Traefik, â€¦)</li>
       </ul>
       <h2 id="2-secrets">2. Secrets</h2>
       <pre><code class="language-bash">cp .env.example .env
@@ -127,7 +127,7 @@
       echo &quot;SECRETS=$(openssl rand -hex 32)&quot; &gt;&gt; .env
       </code></pre>
       <p>If you leave <code>SECRET_KEY</code>/<code>SECRETS</code> unset, the container entrypoint generates
-      them and persists them to <code>/data/.secrets</code> (reused on restart) – so a restart no
+      them and persists them to <code>/data/.secrets</code> (reused on restart) â€“ so a restart no
       longer invalidates encrypted user API keys or login sessions. For production you
       should still set them explicitly, and ensure <code>/data/.secrets</code> is included in your
       backups.</p>
@@ -174,7 +174,7 @@
         before launching the app. For a fresh clone on Linux, ensure the host <code>./data</code>
         directory is writable or owned by uid 1000.</li>
       <li><code>SECRET_KEY</code>/<code>SECRETS</code> (and the Fernet-encrypted user API keys they protect)
-        are tied to <code>/data/.secrets</code> – back it up together with <code>./data</code>.</li>
+        are tied to <code>/data/.secrets</code> â€“ back it up together with <code>./data</code>.</li>
       <li>A <code>HEALTHCHECK</code> hits <code>/health</code>; orchestrators can auto-restart on failure.</li>
       <li>Offline/air-gapped: keep cloud LLM keys and <code>GOOGLE_ANALYTICS_KEY</code> unset;
         translation uses LibreTranslate and STT uses local Whisper.</li>

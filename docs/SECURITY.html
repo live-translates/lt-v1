@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Security Policy – Live Translate Docs</title>
+  <title>Security Policy â€“ Live Translate Docs</title>
   <meta name="theme-color" content="#171b24">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Live Translate security policy: supported versions, how to report a vulnerability privately, secrets handling, and an operator hardening checklist.">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Live Translate">
   <meta property="og:locale" content="en_US">
-  <meta property="og:title" content="Security Policy – Live Translate Docs">
+  <meta property="og:title" content="Security Policy â€“ Live Translate Docs">
   <meta property="og:description" content="Live Translate security policy: supported versions, how to report a vulnerability privately, secrets handling, and an operator hardening checklist.">
   <meta property="og:url" content="https://live-translate.4n6post.com/docs/SECURITY.html">
   <meta property="og:image" content="https://live-translate.4n6post.com/static/icons/og-image.png">
@@ -21,7 +21,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Live Translate app preview showing English and French conversation panels with real-time translation">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Security Policy – Live Translate Docs">
+  <meta name="twitter:title" content="Security Policy â€“ Live Translate Docs">
   <meta name="twitter:description" content="Live Translate security policy: supported versions, how to report a vulnerability privately, secrets handling, and an operator hardening checklist.">
   <meta name="twitter:image" content="https://live-translate.4n6post.com/static/icons/og-image.png">
   <meta name="twitter:image:alt" content="Live Translate app preview showing English and French conversation panels with real-time translation">
@@ -47,7 +47,7 @@
       "@type": "WebPage",
       "@id": "https://live-translate.4n6post.com/docs/SECURITY.html#webpage",
       "url": "https://live-translate.4n6post.com/docs/SECURITY.html",
-      "name": "Security Policy – Live Translate Docs",
+      "name": "Security Policy â€“ Live Translate Docs",
       "description": "Live Translate security policy: supported versions, how to report a vulnerability privately, secrets handling, and an operator hardening checklist.",
       "inLanguage": "en",
       "isPartOf": {
@@ -117,10 +117,10 @@
       <p>Security fixes are applied to the latest <code>main</code> branch and the most recent
       published container image.</p>
       <h2 id="reporting-a-vulnerability">Reporting a Vulnerability</h2>
-      <p>Please report suspected vulnerabilities <strong>privately</strong> – do not open a public
+      <p>Please report suspected vulnerabilities <strong>privately</strong> â€“ do not open a public
       issue for security problems.</p>
       <ol>
-      <li>Use GitHub's <strong>"Report a vulnerability"</strong> (Security → Advisories) on the
+      <li>Use GitHub's <strong>"Report a vulnerability"</strong> (Security â†’ Advisories) on the
          repository, or contact the maintainer directly.</li>
       <li>Include a description, reproduction steps, affected version/commit, and
          impact assessment.</li>
@@ -131,7 +131,7 @@
       <li>Never commit real credentials. <code>.env</code> is git-ignored; use <code>.env.example</code> as a
         template and provide secrets via environment variables or a secrets manager.</li>
       <li>If a credential is ever committed or pushed, treat it as <strong>compromised</strong> and
-        rotate it at the provider immediately – removing it from files does not undo
+        rotate it at the provider immediately â€“ removing it from files does not undo
         prior exposure (git history and any pushed image retain it).</li>
       </ul>
       <h2 id="hardening-checklist-operators">Hardening Checklist (operators)</h2>
