@@ -1,4 +1,4 @@
-/* Live Translate - GitHub Pages edition additions.
+/* Live Translate - Online version additions.
  * Uses the shared design tokens from style.css; no new palette. */
 
 .pages-banner {
@@ -244,10 +244,66 @@
     white-space: nowrap;
 }
 
+.pages-capabilities-wrap {
+    margin-top: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-secondary);
+}
+
+.pages-capabilities-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+}
+
+.pages-capabilities-table thead th {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.pages-capabilities-table tbody td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: top;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.pages-capabilities-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.pages-capabilities-table .cap-feature {
+    color: var(--text-primary);
+    min-width: 185px;
+}
+
+.pages-capabilities-table .cap-feature strong {
+    font-weight: 600;
+}
+
+.pages-capabilities-table .cap-status {
+    white-space: nowrap;
+    width: 1%;
+}
+
+.pages-capabilities-note {
+    margin-top: 10px;
+}
+
 .pages-form-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(180px, 280px) auto;
-    gap: 10px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 10px;
     align-items: end;
     margin: 10px 0 6px;
 }
@@ -262,7 +318,7 @@
 }
 
 .pages-field-wide {
-    grid-column: span 1;
+    grid-column: 1 / -1;
 }
 
 .pages-field input[type="url"],
@@ -282,10 +338,6 @@
 .pages-field input:focus {
     outline: none;
     border-color: var(--border-focus);
-}
-
-.pages-field-actions > span {
-    visibility: hidden;
 }
 
 .pages-inline-actions {
@@ -308,9 +360,13 @@
     cursor: pointer;
 }
 
-.pages-toggle-row input {
+.pages-toggle-row input[type="checkbox"] {
     margin-top: 3px;
     flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--accent-primary);
+    cursor: pointer;
 }
 
 .pages-toggle-row strong {
@@ -378,13 +434,40 @@
     color: var(--text-primary);
 }
 
-@media (max-width: 720px) {
-    .pages-form-grid {
-        grid-template-columns: 1fr;
+@media (max-width: 680px) {
+    .pages-capabilities-table thead {
+        display: none;
     }
 
-    .pages-field-actions > span {
-        display: none;
+    .pages-capabilities-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 10px;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .pages-capabilities-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .pages-capabilities-table tbody td {
+        padding: 0;
+        border-bottom: none;
+    }
+
+    .pages-capabilities-table .cap-feature {
+        min-width: 0;
+    }
+
+    .pages-capabilities-table .cap-details {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    .pages-form-grid {
+        grid-template-columns: 1fr;
     }
 
     .pages-inline-actions {
@@ -418,9 +501,8 @@
     }
 }
 
-/* The edition cards span both columns of the settings grid below the
-   two .settings-col stacks and flow in document order. */
-#settingsModal .pages-external-card,
+/* The capabilities card spans both columns of the settings grid above
+   the reset row. */
 #settingsModal .pages-server-card {
     grid-column: 1 / -1;
     grid-row: auto;

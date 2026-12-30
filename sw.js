@@ -1,4 +1,4 @@
-/* Live Translate - GitHub Pages edition service worker.
+/* Live Translate - Online version service worker.
  *
  * Strategy:
  *  - Precache the static app shell, docs pages and the WebLLM runtime so an
@@ -12,7 +12,7 @@
  *
  * Bump VERSION whenever static assets change so browsers pick up the new files.
  */
-const VERSION = 'v1.1.19';
+const VERSION = 'v1.1.22';
 const CACHE_NAME = `lt-v1-${VERSION}`;
 const SCOPE_ROOT = new URL('./', self.location.href).href;
 

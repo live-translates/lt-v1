@@ -1,4 +1,4 @@
-/* Live Translate - GitHub Pages edition UI additions.
+/* Live Translate - Online version UI additions.
  *
  * Adds the edition banner, a locked Accounts chip, the "External Servers"
  * configuration card (LibreTranslate URL/key + offline fallback toggle), and a
@@ -69,20 +69,19 @@
         if (!grid || grid.querySelector('.pages-external-card')) return;
 
         const card = document.createElement('div');
-        card.className = 'settings-card settings-card-full pages-external-card';
+        card.className = 'settings-card pages-external-card';
         card.innerHTML = `
             <details class="settings-card-details" open>
                 <summary class="settings-card-header">
                     <div class="section-title-inline section-title-card">
-                        <h3>External Servers (Bring Your Own)</h3>
+                        <h3>LibreTranslate Server Settings</h3>
                     </div>
                     <span class="settings-card-chevron" aria-hidden="true"></span>
                 </summary>
                 <div class="settings-card-body">
                     <p class="settings-desc">
-                        Point this app at servers you already run or have access to. Requests go straight from this
-                        browser, so each server must allow CORS from this site. API keys stay in this browser's local
-                        storage (unencrypted) &mdash; only enter keys on a device you trust.
+                        Connect your own LibreTranslate server directly from this browser (CORS must be enabled).
+                        Credentials stay in this browser's local storage.
                     </p>
                     <div class="pages-form-grid">
                         <label class="pages-field pages-field-wide">
@@ -94,7 +93,6 @@
                             <input type="password" id="pagesLibreKey" placeholder="Optional API key" autocomplete="off">
                         </label>
                         <div class="pages-field pages-field-actions">
-                            <span>&nbsp;</span>
                             <div class="pages-inline-actions">
                                 <button class="btn-primary small" id="pagesLibreSave" type="button">Save</button>
                                 <button class="btn-secondary small" id="pagesLibreTest" type="button">Test connection</button>
@@ -102,12 +100,6 @@
                         </div>
                     </div>
                     <p class="settings-help-inline" id="pagesLibreStatus">Not configured.</p>
-                    <p class="settings-help-inline">
-                        <strong>Ollama</strong>, <strong>LM Studio / OpenAI-compatible servers</strong> (including a local
-                        llama.cpp server) and <strong>cloud providers</strong> are configured in the
-                        <em>AI / LLM Providers &amp; API Keys</em> card &mdash; set their server URL, key and model there
-                        and use <em>Test</em>. Cloud STT uses the same provider keys.
-                    </p>
                     <label class="pages-toggle-row">
                         <input type="checkbox" id="pagesFallbackWebllm">
                         <span><strong>Offline fallback to WebLLM</strong> &mdash; if a remote server is unreachable or you are
@@ -116,7 +108,12 @@
                 </div>
             </details>`;
 
-        grid.appendChild(card);
+        const transCard = grid.querySelector('#settingsCardTranslation');
+        if (transCard) {
+            transCard.insertAdjacentElement('afterend', card);
+        } else {
+            grid.appendChild(card);
+        }
     }
 
     function addServerCapabilitiesCard() {
@@ -127,13 +124,39 @@
         const okBadge = (text) => `<span class="pages-ok-badge">${icon('check', 12)} ${text}</span>`;
         const byoBadge = (text) => `<span class="pages-byo-badge">${icon('link', 12)} ${text}</span>`;
 
+        const rows = [
+            ['Offline NMT (OPUS-MT · WASM)', okBadge('On-device'), 'Works on all devices, including phones and browsers without WebGPU; automatically backs up LibreTranslate when no server is configured or reachable.'],
+            ['WebLLM translation', okBadge('On-device'), 'Runs on your GPU via WebGPU; downloaded models are cached in this browser.'],
+            ['Edge Translator fallback', okBadge('On-device'), 'Used when WebLLM/WebGPU is unavailable and Edge\'s local translator model is installed.'],
+            ['Browser speech-to-text', okBadge('On-device'), 'Web Speech API / on-device speech packs where supported.'],
+            ['Browser text-to-speech', okBadge('On-device'), 'Local voices with auto-speak.'],
+            ['Sessions, recordings, glossaries & exports', okBadge('On-device'), 'Stored locally in this browser.'],
+            ['LibreTranslate', byoBadge('Your server'), 'Set the server URL (and optional API key) in LibreTranslate Server Settings.'],
+            ['Ollama', byoBadge('Your server'), 'Set the Ollama server URL in AI / LLM Providers & API Keys.'],
+            ['LM Studio / OpenAI-compatible', byoBadge('Your server'), 'Set any local or remote OpenAI-compatible base URL (including llama.cpp).'],
+            ['Cloud AI providers', byoBadge('Your key'), 'OpenAI, Anthropic, Google Gemini, DeepSeek, Cohere, Groq, Grok, Mistral, Perplexity and Meta AI, called directly from this browser.'],
+            ['Cloud STT', byoBadge('Your key'), 'OpenAI and Groq speech-to-text with your own key.'],
+            ['Accounts', badge('Requires server'), 'Sign-in, registration, passkeys and guest login.'],
+            ['Session sharing', badge('Requires server'), 'Live View links, join codes and QR codes.'],
+            ['Whisper (server-side)', badge('Requires server'), 'Server-side Whisper speech-to-text.'],
+            ['llama.cpp / GGUF management', badge('Requires server'), 'Downloads and server control (point LM Studio at a local llama.cpp server instead).'],
+            ['Speaker diarization', badge('Requires server'), 'Speaker attribution for recordings.'],
+        ];
+
+        const rowsHtml = rows.map(([feature, status, details]) => `
+                            <tr>
+                                <td class="cap-feature"><strong>${feature}</strong></td>
+                                <td class="cap-status">${status}</td>
+                                <td class="cap-details">${details}</td>
+                            </tr>`).join('');
+
         const card = document.createElement('div');
         card.className = 'settings-card settings-card-full pages-server-card';
         card.innerHTML = `
             <details class="settings-card-details" open>
                 <summary class="settings-card-header">
                     <div class="section-title-inline section-title-card">
-                        <h3>GitHub Pages Edition &mdash; Capabilities</h3>
+                        <h3>Online Version &mdash; Capabilities</h3>
                     </div>
                     <span class="settings-card-chevron" aria-hidden="true"></span>
                 </summary>
@@ -143,42 +166,30 @@
                         when you connect your own server or enter your own key; the rest stays locked until the full
                         Live Translate server is used.
                     </p>
-                    <h4 class="pages-list-heading">On-device &mdash; works offline</h4>
-                    <ul class="pages-locked-list pages-enabled-list">
-                        <li>${okBadge('On-device')} <strong>Offline NMT (OPUS-MT &middot; WASM)</strong> &mdash; works on all devices, including phones and browsers without WebGPU; automatically supplements LibreTranslate when no server is configured or reachable</li>
-                        <li>${okBadge('On-device')} <strong>WebLLM translation</strong> &mdash; runs on your GPU via WebGPU; downloaded models are cached in this browser</li>
-                        <li>${okBadge('On-device')} <strong>Edge Translator fallback</strong> &mdash; when WebLLM/WebGPU is unavailable and Edge's local translator model is installed</li>
-                        <li>${okBadge('On-device')} <strong>Browser speech-to-text</strong> &mdash; Web Speech API / on-device speech packs where supported</li>
-                        <li>${okBadge('On-device')} <strong>Browser text-to-speech</strong> &mdash; local voices with auto-speak</li>
-                        <li>${okBadge('On-device')} <strong>Sessions, recordings, glossaries and exports</strong> &mdash; stored locally in this browser</li>
-                    </ul>
-                    <h4 class="pages-list-heading">Bring your own server or key</h4>
-                    <ul class="pages-locked-list">
-                        <li>${byoBadge('Your server')} <strong>LibreTranslate</strong> &mdash; set the server URL above (and optional API key)</li>
-                        <li>${byoBadge('Your server')} <strong>Ollama</strong> &mdash; set the Ollama server URL in the provider card</li>
-                        <li>${byoBadge('Your server')} <strong>LM Studio / OpenAI-compatible</strong> &mdash; set any local or remote OpenAI-compatible base URL (including llama.cpp)</li>
-                        <li>${byoBadge('Your key')} <strong>Cloud AI providers</strong> &mdash; OpenAI, Anthropic, Google Gemini, DeepSeek, Cohere, Groq, Grok, Mistral, Perplexity and Meta AI, called directly from this browser</li>
-                        <li>${byoBadge('Your key')} <strong>Cloud STT</strong> &mdash; OpenAI and Groq speech-to-text with your own key</li>
-                    </ul>
-                    <h4 class="pages-list-heading">Locked &mdash; requires Live Translate server</h4>
-                    <ul class="pages-locked-list">
-                        <li>${badge('Requires server')} <strong>Accounts</strong> &mdash; sign-in, registration, passkeys and guest login</li>
-                        <li>${badge('Requires server')} <strong>Session sharing</strong> &mdash; Live View links, join codes and QR codes</li>
-                        <li>${badge('Requires server')} <strong>Whisper (server-side)</strong> speech-to-text</li>
-                        <li>${badge('Requires server')} <strong>llama.cpp / GGUF model management</strong> &mdash; downloads and server control (point LM Studio at a local llama.cpp server instead)</li>
-                        <li>${badge('Requires server')} <strong>Speaker diarization</strong> for recordings</li>
-                    </ul>
-                    <p class="settings-help-inline">
-                        <strong>Offline PWA:</strong> the app shell, docs and WebLLM runtime are precached. Download a
-                        WebLLM model once while online (Settings &rarr; Translation &rarr; Download &amp; load) and
-                        translation keeps working offline when remote servers are unavailable.
+                    <div class="pages-capabilities-wrap">
+                        <table class="pages-capabilities-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Feature</th>
+                                    <th scope="col">Availability</th>
+                                    <th scope="col">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="settings-help-inline pages-capabilities-note">
+                        <strong>Offline PWA:</strong> the app shell, docs and WebLLM runtime are precached. Download an
+                        OPUS-MT pair or WebLLM model once while online (Settings &rarr; Translation) and translation
+                        keeps working offline when remote servers are unavailable.
                     </p>
                 </div>
             </details>`;
 
-        const external = grid.querySelector('.pages-external-card');
-        if (external) {
-            external.insertAdjacentElement('afterend', card);
+        const resetRow = grid.querySelector('.settings-reset-row');
+        if (resetRow) {
+            grid.insertBefore(card, resetRow);
         } else {
             grid.appendChild(card);
         }
@@ -186,7 +197,7 @@
 
     function decorateFooter() {
         const center = document.querySelector('.app-footer .footer-center');
-        if (center) center.textContent = 'Live Translate \u00B7 GitHub Pages edition';
+        if (center) center.textContent = 'Live Translate \u00B7 Online version';
     }
 
     function setLibreStatus(text, kind) {

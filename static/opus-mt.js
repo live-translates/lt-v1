@@ -1,7 +1,7 @@
 /* Curated OPUS-MT offline translation manager (Transformers.js + ONNX WASM).
  *
  * Works identically on the Docker server edition, Desktop Host edition and the
- * GitHub Pages PWA edition. Requires no GPU, no COOP/COEP headers and no
+ * Online Version PWA. Requires no GPU, no COOP/COEP headers and no
  * backend: the runtime is vendored under static/vendor/transformers/ and each
  * curated bidirectional language pair is downloaded once into Cache Storage
  * ("transformers-cache") so it keeps working offline.

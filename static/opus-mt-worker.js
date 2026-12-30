@@ -1,7 +1,7 @@
 /* In-browser OPUS-MT translation Web Worker.
  *
  * Runs @huggingface/transformers + ONNX Runtime Web in single-threaded WASM
- * mode so it works identically on Docker, Desktop Host, GitHub Pages, Safari,
+ * mode so it works identically on Docker, Desktop Host, the online version, Safari,
  * Firefox and mobile browsers with zero COOP/COEP headers and no GPU needed.
  *
  * Keeps at most MAX_LOADED pipelines resident (enough for both directions of

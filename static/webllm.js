@@ -30,7 +30,7 @@
 
     // Versioned so a new vendored runtime is fetched after an ASSET_VERSION bump
     // instead of being served from the HTTP cache. Resolved against the page
-    // base so GitHub Pages project sites (https://user.github.io/<repo>/) work.
+    // base so project-subpath static hosts work.
     function runtimeUrl() {
         const meta = document.querySelector('meta[name="lt-asset-version"]');
         const version = meta ? meta.getAttribute('content') : '';

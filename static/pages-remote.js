@@ -1,4 +1,4 @@
-/* Live Translate - GitHub Pages edition remote/direct provider adapters.
+/* Live Translate - Online version remote/direct provider adapters.
  *
  * Calls user-supplied servers straight from the browser:
  *   - LibreTranslate (POST /translate, GET /languages)

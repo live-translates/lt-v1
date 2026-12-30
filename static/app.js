@@ -2843,7 +2843,7 @@
         const now = Date.now();
         if ((now - lastOfflineOpusWarningAt) < 8000) return;
         lastOfflineOpusWarningAt = now;
-        showToast('Server offline — using offline OPUS-MT model.', 'info', 3500);
+        showToast('Server offline – using offline OPUS-MT model.', 'info', 3500);
     }
 
     async function translateWithOpusMtInBrowser({ side, text, srcLang, tgtLang, live, requestId, utteranceId = '', cachedOnly = false, fallbackLabel = '' }) {
@@ -3062,7 +3062,7 @@
 
         if (isForceOfflineEnabled() && effectiveEngine === 'llm' && isCloudProvider(effectiveProvider)) {
             if (window.LT_PAGES_MODE) {
-                // GitHub Pages edition: switch cloud providers to the on-device engine.
+                // Online version: switch cloud providers to the on-device engine.
                 effectiveProvider = 'webllm';
                 effectiveModel = getProviderModelPreference('webllm') || userSettings.translation_model || '';
             } else {
@@ -3211,7 +3211,7 @@
 
         if (isForceOfflineEnabled() && effectiveEngine === 'llm' && isCloudProvider(effectiveProvider)) {
             if (window.LT_PAGES_MODE) {
-                // GitHub Pages edition: switch cloud providers to the on-device engine.
+                // Online version: switch cloud providers to the on-device engine.
                 effectiveProvider = 'webllm';
                 effectiveModel = getProviderModelPreference('webllm') || userSettings.translation_model || '';
             } else {
@@ -4284,8 +4284,12 @@
                                      primary.entryIndex, primary.entry.translated_phonetic || '');
 
                     for (const { entry } of group) {
+                        if (entry === primary.entry) continue;
                         const lang = normalizeMessageLanguage(entry.target_language) || getPanelLanguageCode(otherSide);
-                        noteTranslationForPresentation(otherSide, lang, entry.translated_text || '', { provisional: false });
+                        noteTranslationForPresentation(otherSide, lang, entry.translated_text || '', {
+                            provisional: false,
+                            utteranceId,
+                        });
                     }
                     continue;
                 }
@@ -4481,6 +4485,7 @@
         // them across sessions. openSession() re-loads both afterwards.
         if (currentSessionId !== sessionId) {
             clearConversationContext();
+            clearPresentationHistory();
             currentSpeakerNames = {};
             resetLiveViewQr();
         }
@@ -5219,7 +5224,7 @@
             const msg = isServer 
                 ? `API keys are encrypted and stored on the server per-user. They will be decrypted when you load settings.`
                 : (isPages
-                    ? `This GitHub Pages edition stores settings, sessions, glossaries, icons and recordings only in this browser (localStorage and IndexedDB). Nothing is sent to a server.\n\nClearing this site's browser data resets the app. Accounts, shared storage and cross-device sync require the Live Translate server.`
+                    ? `This online version stores settings, sessions, glossaries, icons and recordings only in this browser (localStorage and IndexedDB). Nothing is sent to a server.\n\nClearing this site's browser data resets the app. Accounts, shared storage and cross-device sync require the Live Translate server.`
                     : `API keys are stored in your browser's session storage only. They will be cleared when you close the browser.\n\nTo view stored settings in browser console, run:\n\nClick to copy command to clipboard.`);
             
             
@@ -5339,6 +5344,7 @@
             const preferredModel = getProviderModelPreference(id);
             const requiresKey = !!prov.requires_key;
             const inBrowser = !!prov.client_side;
+            const isActiveProvider = (userSettings.conv_engine === 'llm' && userSettings.llm_provider === id);
 
             let pagesUrlHtml = '';
             if (window.LT_PAGES_MODE && id !== 'webllm') {
@@ -5367,7 +5373,6 @@
             const item = document.createElement('div');
             item.className = 'provider-config-item';
             
-            
             let keyInputHtml = '';
             if (inBrowser) {
                 keyInputHtml = '<span class="provider-no-key">Runs in this browser</span>';
@@ -5376,11 +5381,10 @@
             } else if (!allowClientKeys) {
                 keyInputHtml = '<span class="provider-no-key" style="color: var(--text-muted);">Server-provided (client keys disabled)</span>';
             } else {
-                keyInputHtml = `<input type="password" placeholder="API Key" value="${clientKey}" data-provider="${id}">`;
+                keyInputHtml = `<input type="password" placeholder="API Key" value="${escapeHtml(clientKey)}" data-provider="${escapeHtml(id)}">`;
             }
             
-            
-            const saveButtonHtml = (requiresKey && allowClientKeys && !inBrowser) ? `<button class="btn-secondary save-key" data-provider="${id}">Save</button>` : '';
+            const saveButtonHtml = (requiresKey && allowClientKeys && !inBrowser) ? `<button class="btn-secondary save-key" data-provider="${escapeHtml(id)}">Save</button>` : '';
             const typeLabel = inBrowser ? 'In-browser' : (requiresKey ? 'Cloud' : 'Local');
             const typeClass = inBrowser ? 'tag-local' : (requiresKey ? 'tag-cloud' : 'tag-local');
             const statusHtml = inBrowser
@@ -5389,31 +5393,48 @@
                     ? (requiresKey
                         ? `<span class="key-status ${clientKey ? 'tag-active' : 'tag-inactive'}">${clientKey ? 'Local key saved' : 'No key'}</span>`
                         : '<span class="key-status tag-neutral">Local server</span>')
-                    : (requiresKey ? `<span class="key-status ${serverAvail ? 'tag-active' : 'tag-inactive'}">${serverAvail ? 'Server key' : 'No server key'}</span>` : '<span class="key-status tag-neutral">No key</span>'));
+                    : (requiresKey
+                        ? (serverAvail
+                            ? '<span class="key-status tag-active">Server key</span>'
+                            : `<span class="key-status ${clientKey ? 'tag-active' : 'tag-inactive'}">${clientKey ? 'Client key saved' : 'No server key'}</span>`)
+                        : '<span class="key-status tag-neutral">No key</span>'));
+            const summaryModelHtml = preferredModel ? `<span class="provider-summary-model">${escapeHtml(preferredModel)}</span>` : '';
             
             item.innerHTML = `
-                <div class="provider-config-row">
-                    <div class="provider-label-line">
-                        <span class="provider-name">${prov.name}</span>
-                        <span class="provider-type ${typeClass}">${typeLabel}</span>
-                        ${statusHtml}
-                    </div>
-                    <div class="provider-input-wrap">
-                        ${keyInputHtml}
+                <details class="provider-config-details"${isActiveProvider ? ' open' : ''}>
+                    <summary class="provider-config-summary">
+                        <div class="provider-label-line">
+                            <span class="provider-name">${escapeHtml(prov.name)}</span>
+                            <span class="provider-type ${typeClass}">${typeLabel}</span>
+                            ${summaryModelHtml}
+                        </div>
+                        <div class="provider-summary-right">
+                            ${statusHtml}
+                            <span class="provider-chevron" aria-hidden="true"></span>
+                        </div>
+                    </summary>
+                    <div class="provider-config-body">
+                        <div class="provider-key-row">
+                            <div class="provider-input-wrap">
+                                ${keyInputHtml}
+                            </div>
+                            ${saveButtonHtml}
+                        </div>
                         ${pagesUrlHtml}
+                        <div class="provider-model-actions-row">
+                            <div class="provider-model-wrap">
+                                <select class="provider-model-select" data-provider="${escapeHtml(id)}">
+                                    <option value="">${preferredModel ? `${escapeHtml(preferredModel)} (saved)` : 'Preferred model'}</option>
+                                </select>
+                                <button class="btn-secondary load-provider-models" data-provider="${escapeHtml(id)}" title="Refresh Models">${window.Icons ? Icons.svg('refresh') : ''}</button>
+                            </div>
+                            <div class="provider-actions">
+                                <button class="btn-secondary test-provider" data-provider="${escapeHtml(id)}">${inBrowser ? 'Check' : 'Test'}</button>
+                                <span class="provider-status" id="provStatus_${escapeHtml(id)}">–</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="provider-model-wrap">
-                        <select class="provider-model-select" data-provider="${id}">
-                            <option value="">${preferredModel ? `${preferredModel} (saved)` : 'Preferred model'}</option>
-                        </select>
-                        <button class="btn-secondary load-provider-models" data-provider="${id}" title="Refresh Models">${window.Icons ? Icons.svg('refresh') : ''}</button>
-                    </div>
-                    <div class="provider-actions">
-                        ${saveButtonHtml}
-                        <button class="btn-secondary test-provider" data-provider="${id}">${inBrowser ? 'Check' : 'Test'}</button>
-                        <span class="provider-status" id="provStatus_${id}">–</span>
-                    </div>
-                </div>
+                </details>
             `;
             container.appendChild(item);
         }
@@ -5479,11 +5500,32 @@
                 const prov = btn.dataset.provider;
                 const input = container.querySelector(`input[data-provider="${prov}"]`);
                 if (!input) return;
+                const cardItem = btn.closest('.provider-config-item');
+                const badgeEl = cardItem ? cardItem.querySelector('.key-status') : null;
+                const serverAvail = !!serverKeys[prov]?.available;
                 if (input.value) {
                     window.llmAPIManager.saveApiKey(prov, input.value);
+                    if (badgeEl) {
+                        if (window.LT_PAGES_MODE) {
+                            badgeEl.textContent = 'Local key saved';
+                            badgeEl.className = 'key-status tag-active';
+                        } else if (!serverAvail) {
+                            badgeEl.textContent = 'Client key saved';
+                            badgeEl.className = 'key-status tag-active';
+                        }
+                    }
                     showToast(`${prov} key saved`, 'success');
                 } else {
                     window.llmAPIManager.removeApiKey(prov);
+                    if (badgeEl) {
+                        if (window.LT_PAGES_MODE) {
+                            badgeEl.textContent = 'No key';
+                            badgeEl.className = 'key-status tag-inactive';
+                        } else if (!serverAvail) {
+                            badgeEl.textContent = 'No server key';
+                            badgeEl.className = 'key-status tag-inactive';
+                        }
+                    }
                     showToast(`${prov} key removed`, 'info');
                 }
             });
@@ -5523,6 +5565,17 @@
             sel.addEventListener('change', () => {
                 if (sel.value) {
                     saveProviderModelPreference(provider, sel.value);
+                    const cardItem = sel.closest('.provider-config-item');
+                    const labelLine = cardItem ? cardItem.querySelector('.provider-label-line') : null;
+                    if (labelLine) {
+                        let modelBadge = labelLine.querySelector('.provider-summary-model');
+                        if (!modelBadge) {
+                            modelBadge = document.createElement('span');
+                            modelBadge.className = 'provider-summary-model';
+                            labelLine.appendChild(modelBadge);
+                        }
+                        modelBadge.textContent = sel.value;
+                    }
                     showToast(`${provider} model set to ${sel.value}`, 'success');
                 }
             });
@@ -5534,8 +5587,8 @@
                 const sel = container.querySelector(`.provider-model-select[data-provider="${provider}"]`);
                 if (!sel) return;
 
-                const previousText = btn.textContent;
-                btn.textContent = 'Loading...';
+                const previousHtml = btn.innerHTML;
+                btn.textContent = '…';
                 btn.disabled = true;
 
                 const result = await fetchModelsForProvider(provider);
@@ -5562,7 +5615,7 @@
                     if (result.error) showToast(result.error, 'warning');
                 }
 
-                btn.textContent = previousText;
+                btn.innerHTML = previousHtml;
                 btn.disabled = false;
             });
         });
@@ -6763,14 +6816,83 @@
     // Presentation Mode shows one speaker's translations. The opposite panel's
     // language is always the primary card; extra languages picked in the overlay
     // are requested individually and rendered as wrapped cards.
+    const PRESENTATION_SINGLE_KEY = 'lt_presentation_single_mode';
+    const PRESENTATION_HISTORY_LIMIT = 200;
     let presentationMode = {
         active: false,
         speaker: 'left',
+        singleMode: false,
         targets: { left: [], right: [] },
         lastByTarget: { left: {}, right: {} },
+        historyByTarget: { left: {}, right: {} },
     };
     let focusBeforePresentation = null;
     let presentationFullscreenRequested = false;
+
+    function loadPresentationDisplayMode() {
+        try {
+            presentationMode.singleMode = localStorage.getItem(PRESENTATION_SINGLE_KEY) === '1';
+        } catch (_e) {
+            presentationMode.singleMode = false;
+        }
+    }
+
+    function persistPresentationDisplayMode() {
+        try {
+            localStorage.setItem(PRESENTATION_SINGLE_KEY, presentationMode.singleMode ? '1' : '0');
+        } catch (_e) {
+            /* private browsing */
+        }
+    }
+
+    function clearPresentationHistory() {
+        presentationMode.lastByTarget = { left: {}, right: {} };
+        presentationMode.historyByTarget = { left: {}, right: {} };
+    }
+
+    function getPresentationBucket(speakerSide, langCode) {
+        const sideMap = presentationMode.historyByTarget[speakerSide]
+            || (presentationMode.historyByTarget[speakerSide] = {});
+        if (!sideMap[langCode]) {
+            sideMap[langCode] = { entries: [], live: null };
+        }
+        return sideMap[langCode];
+    }
+
+    function recordPresentationEntry(speakerSide, langCode, text, opts = {}) {
+        const clean = String(text || '').trim();
+        if (!clean || clean === 'Translating...' || !langCode) return;
+        const isError = !!opts.error || /^Error:/.test(clean);
+        const isInterim = !!(opts.provisional || opts.interim);
+        const bucket = getPresentationBucket(speakerSide, langCode);
+
+        if (isInterim) {
+            bucket.live = { text: clean, error: isError };
+        } else {
+            bucket.live = null;
+            const uid = opts.utteranceId ? String(opts.utteranceId) : '';
+            if (uid) {
+                const existing = bucket.entries.find((item) => item.utteranceId === uid);
+                if (existing) {
+                    existing.text = clean;
+                    existing.error = isError;
+                } else {
+                    bucket.entries.push({ text: clean, error: isError, utteranceId: uid });
+                }
+            } else {
+                bucket.entries.push({ text: clean, error: isError, utteranceId: '' });
+            }
+            if (bucket.entries.length > PRESENTATION_HISTORY_LIMIT) {
+                bucket.entries.splice(0, bucket.entries.length - PRESENTATION_HISTORY_LIMIT);
+            }
+        }
+
+        if (!isError) {
+            const lastMap = presentationMode.lastByTarget[speakerSide]
+                || (presentationMode.lastByTarget[speakerSide] = {});
+            lastMap[langCode] = clean;
+        }
+    }
 
     // Presentation mode covers the app, so hide main from assistive tech (and
     // move focus out of it first, since an aria-hidden node must not contain
@@ -6792,7 +6914,18 @@
         const leftBtn = document.getElementById('presentationSpeakerLeft');
         const rightBtn = document.getElementById('presentationSpeakerRight');
         const micBtn = document.getElementById('presentationMicBtn');
+        const singleToggle = document.getElementById('presentationSingleToggle');
         if (!openBtn || !exitBtn || !leftBtn || !rightBtn) return;
+
+        loadPresentationDisplayMode();
+        if (singleToggle) {
+            singleToggle.checked = presentationMode.singleMode;
+            singleToggle.addEventListener('change', () => {
+                presentationMode.singleMode = !!singleToggle.checked;
+                persistPresentationDisplayMode();
+                renderPresentationBoard();
+            });
+        }
 
         openBtn.addEventListener('click', enterPresentationMode);
         exitBtn.addEventListener('click', exitPresentationMode);
@@ -6826,6 +6959,9 @@
         const overlay = document.getElementById('presentationOverlay');
         if (!overlay) return;
         loadPresentationTargets();
+        loadPresentationDisplayMode();
+        const singleToggle = document.getElementById('presentationSingleToggle');
+        if (singleToggle) singleToggle.checked = presentationMode.singleMode;
         presentationMode.active = true;
         presentationMode.speaker = getActivePresentationSpeaker();
         focusBeforePresentation = document.activeElement;
@@ -6908,6 +7044,64 @@
         void updateSetting('presentation_targets', value);
     }
 
+    function renderPresentationCardBody(card, speaker, langCode) {
+        const body = card.querySelector('.presentation-card-text');
+        if (!body) return;
+        const bucket = presentationMode.historyByTarget[speaker]?.[langCode] || { entries: [], live: null };
+        const hasContent = bucket.entries.length > 0 || !!bucket.live;
+        card.classList.remove('interim', 'error');
+        body.textContent = '';
+
+        if (!presentationMode.singleMode) {
+            body.classList.add('presentation-history');
+            if (!hasContent) {
+                body.textContent = 'Waiting for translation...';
+                body.classList.add('placeholder');
+                return;
+            }
+            body.classList.remove('placeholder');
+            const total = bucket.entries.length;
+            for (let i = 0; i < total; i++) {
+                const entry = bucket.entries[i];
+                const el = document.createElement('div');
+                el.className = 'presentation-entry';
+                if (!bucket.live && i === total - 1) el.classList.add('latest');
+                if (entry.error) el.classList.add('error');
+                el.textContent = entry.text;
+                body.appendChild(el);
+            }
+            if (bucket.live) {
+                const el = document.createElement('div');
+                el.className = 'presentation-entry latest interim';
+                if (bucket.live.error) el.classList.add('error');
+                el.textContent = bucket.live.text;
+                body.appendChild(el);
+            }
+            body.scrollTop = body.scrollHeight;
+            return;
+        }
+
+        body.classList.remove('presentation-history');
+        const latest = bucket.live
+            ? bucket.live
+            : (bucket.entries.length ? bucket.entries[bucket.entries.length - 1] : null);
+        if (!latest) {
+            const fallback = presentationMode.lastByTarget[speaker]?.[langCode];
+            if (fallback) {
+                body.textContent = fallback;
+                body.classList.remove('placeholder');
+            } else {
+                body.textContent = 'Waiting for translation...';
+                body.classList.add('placeholder');
+            }
+            return;
+        }
+        body.textContent = latest.text;
+        body.classList.remove('placeholder');
+        card.classList.toggle('interim', !!bucket.live);
+        card.classList.toggle('error', !!latest.error);
+    }
+
     function renderPresentationBoard() {
         const board = document.getElementById('presentationBoard');
         if (!board) return;
@@ -6934,38 +7128,23 @@
             const body = document.createElement('div');
             body.className = 'presentation-card-text';
             applyTextLanguage(body, target.code);
-            const last = presentationMode.lastByTarget[speaker]?.[target.code];
-            if (last) {
-                body.textContent = last;
-            } else {
-                body.textContent = 'Waiting for translation...';
-                body.classList.add('placeholder');
-            }
 
             card.appendChild(head);
             card.appendChild(body);
             board.appendChild(card);
+            renderPresentationCardBody(card, speaker, target.code);
         }
     }
 
-    function updatePresentationCard(lang, text, opts = {}) {
+    function updatePresentationCard(lang) {
         if (!presentationMode.active) return;
-        if (!text) return;
         const board = document.getElementById('presentationBoard');
         if (!board) return;
         for (const card of board.querySelectorAll('.presentation-card')) {
             if (card.dataset.lang !== lang) continue;
-            const body = card.querySelector('.presentation-card-text');
-            if (body) {
-                if (body.textContent !== text) {
-                    body.textContent = text;
-                    body.classList.remove('placeholder');
-                    card.classList.add('updating');
-                    setTimeout(() => card.classList.remove('updating'), 160);
-                }
-                card.classList.toggle('interim', !!opts.interim);
-                card.classList.toggle('error', !!opts.error);
-            }
+            renderPresentationCardBody(card, presentationMode.speaker, lang);
+            card.classList.add('updating');
+            setTimeout(() => card.classList.remove('updating'), 160);
             return;
         }
     }
@@ -7082,8 +7261,35 @@
             : `Enable the microphone (${cap(side)} speaker)`;
     }
 
+    function stopAudioOnPresentationExit() {
+        for (const side of ['left', 'right']) {
+            const controller = convMicControllers[side];
+            const inst = convSpeechInstances[side];
+            if (controller && typeof controller.stopListening === 'function' && inst && inst.isListening) {
+                controller.stopListening('presentation-exit');
+            }
+        }
+        try {
+            if (window.speechManager && typeof window.speechManager.stopSpeaking === 'function') {
+                window.speechManager.stopSpeaking();
+            }
+            if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
+        } catch (_e) {
+            /* ignore TTS cancellation errors */
+        }
+        const micBtn = document.getElementById('presentationMicBtn');
+        if (micBtn) {
+            micBtn.classList.remove('active');
+            micBtn.innerHTML = (window.Icons ? Icons.svg('mic') : '') + ' Enable Mic';
+            micBtn.title = 'Enable the microphone';
+        }
+    }
+
     function exitPresentationMode() {
         const overlay = document.getElementById('presentationOverlay');
+        stopAudioOnPresentationExit();
         presentationMode.active = false;
         presentationFullscreenRequested = false;
         if (overlay) overlay.style.display = 'none';
@@ -7120,16 +7326,16 @@
         if (!clean || clean === 'Translating...') return;
         const speakerSide = destinationSide === 'left' ? 'right' : 'left';
         const langCode = lang || getPanelLanguageCode(destinationSide) || '';
-        if (opts.error || /^Error:/.test(clean)) {
-            if (presentationMode.active && presentationMode.speaker === speakerSide) {
-                updatePresentationCard(langCode, clean, { interim: !!opts.interim, error: true });
-            }
-            return;
-        }
-        const bucket = presentationMode.lastByTarget[speakerSide] || (presentationMode.lastByTarget[speakerSide] = {});
-        bucket[langCode] = clean;
+        if (!langCode) return;
+        const isError = !!opts.error || /^Error:/.test(clean);
+        recordPresentationEntry(speakerSide, langCode, clean, {
+            provisional: !!opts.provisional,
+            interim: !!opts.interim,
+            error: isError,
+            utteranceId: opts.utteranceId || '',
+        });
         if (presentationMode.active && presentationMode.speaker === speakerSide) {
-            updatePresentationCard(langCode, clean, { interim: !!opts.provisional });
+            updatePresentationCard(langCode);
         }
     }
 
@@ -7247,24 +7453,21 @@
         const seqKey = `${entry.side}:${lang}`;
         const isStale = entry.seq < (broadcastLatestSeq[seqKey] || 0);
         if (!isStale) {
-            if (effectiveResult.success) {
-                const bucket = presentationMode.lastByTarget[entry.side]
-                    || (presentationMode.lastByTarget[entry.side] = {});
-                if (text) bucket[lang] = text;
-                if (!effectiveResult.interim) {
-                    pushContextEntry(
-                        effectiveResult.original_text || entry.text || '',
-                        text,
-                        effectiveResult.source_language || '',
-                        effectiveResult.target_language || lang
-                    );
-                }
+            recordPresentationEntry(entry.side, lang, text, {
+                interim: !!effectiveResult.interim,
+                error: !effectiveResult.success,
+                utteranceId: effectiveResult.utterance_id || '',
+            });
+            if (effectiveResult.success && !effectiveResult.interim) {
+                pushContextEntry(
+                    effectiveResult.original_text || entry.text || '',
+                    text,
+                    effectiveResult.source_language || '',
+                    effectiveResult.target_language || lang
+                );
             }
             if (presentationMode.active && presentationMode.speaker === entry.side) {
-                updatePresentationCard(lang, text, {
-                    interim: !!effectiveResult.interim,
-                    error: !effectiveResult.success,
-                });
+                updatePresentationCard(lang);
             }
         }
 

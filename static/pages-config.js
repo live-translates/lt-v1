@@ -1,10 +1,10 @@
-/* Live Translate - GitHub Pages edition configuration.
+/* Live Translate - Online version configuration.
  * Generated from App/config.json with server-only features locked and
  * user-configurable remote targets enabled.
  * Loaded before pages-remote.js, pages-backend.js and app.js.
  */
 window.LT_PAGES_MODE = true;
-window.LT_PAGES_ASSET_VERSION = "v1.1.19";
+window.LT_PAGES_ASSET_VERSION = "v1.1.22";
 window.LT_PAGES_DEFAULT_SETTINGS = {
     "ai_auto_correct": true,
     "force_offline": false,
@@ -664,9 +664,9 @@ window.LT_PAGES_CONFIG = {
     "server_api_keys": {},
     "current_user": null,
     "pages": {
-        "edition": "github-pages",
-        "asset_version": "v1.1.19",
+        "edition": "online",
+        "asset_version": "v1.1.22",
         "storage": "browser",
-        "notes": "Static GitHub Pages edition. In-browser capabilities and user-configured servers work from the browser; Live Translate server-only capabilities are locked."
+        "notes": "Static online version. In-browser capabilities and user-configured servers work from the browser; Live Translate server-only capabilities are locked."
     }
 };

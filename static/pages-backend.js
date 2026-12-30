@@ -1,4 +1,4 @@
-/* Live Translate - GitHub Pages (static) backend shim.
+/* Live Translate - Online version (static) backend shim.
  *
  * The Flask app normally owns settings, sessions, glossaries, recordings, the
  * Socket.IO transport and every LLM/LibreTranslate call. This file re-creates
