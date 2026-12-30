@@ -12,7 +12,7 @@
  *
  * Bump VERSION whenever static assets change so browsers pick up the new files.
  */
-const VERSION = 'v1.1.16';
+const VERSION = 'v1.1.18';
 const CACHE_NAME = `lt-v1-${VERSION}`;
 const SCOPE_ROOT = new URL('./', self.location.href).href;
 
@@ -34,6 +34,8 @@ const PRECACHE_URLS = [
   `static/pages-remote.js?v=${VERSION}`,
   `static/pages-backend.js?v=${VERSION}`,
   `static/webllm.js?v=${VERSION}`,
+  `static/opus-mt.js?v=${VERSION}`,
+  `static/opus-mt-worker.js?v=${VERSION}`,
   `static/app.js?v=${VERSION}`,
   `static/auth-widget.js?v=${VERSION}`,
   `static/pwa.js?v=${VERSION}`,

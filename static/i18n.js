@@ -476,6 +476,7 @@
                 setActiveOption(wrap, LANGUAGES.length - 1);
             } else if (key === 'Escape') {
                 event.preventDefault();
+                event.stopPropagation();
                 closePicker(wrap, true);
             } else if (key === 'Tab') {
                 closePicker(wrap, false);
@@ -496,6 +497,7 @@
         wrap.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && wrap.classList.contains('open')) {
                 event.preventDefault();
+                event.stopPropagation();
                 closePicker(wrap, true);
             }
         });

@@ -51,6 +51,7 @@
         edgeFallbackAllowed: true,
     };
     let lastOfflineCloudWarningAt = 0;
+    let lastOfflineOpusWarningAt = 0;
 
     
     
@@ -442,6 +443,7 @@
         await new Promise((resolve) => setTimeout(resolve, 500));
         const panel = document.getElementById('webllmPanel');
         if (panel) {
+            panel.closest('details')?.setAttribute('open', '');
             panel.style.display = 'flex';
             panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
@@ -786,7 +788,9 @@
         closeGlossaryBtn?.addEventListener('click', () => closeModal(glossaryModal));
 
         document.querySelectorAll('[data-help-topic]').forEach((btn) => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
                 openHelpModal(btn.dataset.helpTopic);
             });
         });
@@ -1104,6 +1108,144 @@
         render();
     }
 
+    // ==== In-browser NMT (OPUS-MT / WASM) panel ===========================
+    // Works on all devices (no GPU or COOP/COEP headers) and automatically
+    // backs up LibreTranslate when the server is unreachable or offline.
+    let refreshOpusMtPanel = null;
+
+    function initOpusMtPanel() {
+        const panel = document.getElementById('opusMtPanel');
+        if (!panel || !window.OpusMT) return;
+
+        const supportEl = document.getElementById('opusMtSupport');
+        const stateEl = document.getElementById('opusMtState');
+        const pairSel = document.getElementById('opusMtPair');
+        const wrap = document.getElementById('opusMtProgressWrap');
+        const bar = document.getElementById('opusMtProgressBar');
+        const textEl = document.getElementById('opusMtProgressText');
+        const downloadBtn = document.getElementById('opusMtDownload');
+        const unloadBtn = document.getElementById('opusMtUnload');
+        const deleteBtn = document.getElementById('opusMtDelete');
+        const engineSel = document.getElementById('convEngine');
+        if (!supportEl || !stateEl || !pairSel || !downloadBtn || !unloadBtn || !deleteBtn) return;
+
+        let pairManuallyPicked = false;
+
+        const isVisible = () => {
+            const eng = engineSel ? engineSel.value : '';
+            return eng === 'opus_mt' || eng === 'libretranslate';
+        };
+
+        const populatePairs = () => {
+            const previous = pairSel.value;
+            const list = window.OpusMT.pairs();
+            pairSel.textContent = '';
+            list.forEach((p) => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                const status = p.cached ? ' [Downloaded]' : '';
+                opt.textContent = `${p.label} (~${p.approxMb} MB)${status}`;
+                pairSel.appendChild(opt);
+            });
+            if (pairManuallyPicked && previous && list.some((p) => p.id === previous)) {
+                pairSel.value = previous;
+            } else {
+                const leftLang = document.getElementById('convLeftLang')?.value || 'en';
+                const rightLang = document.getElementById('convRightLang')?.value || 'ja';
+                pairSel.value = window.OpusMT.pairForLanguages(leftLang, rightLang);
+            }
+        };
+
+        const render = (snap) => {
+            const show = isVisible();
+            panel.style.display = show ? 'flex' : 'none';
+            if (!show) return;
+
+            const s = snap || window.OpusMT.snapshot();
+            const sup = window.OpusMT.support();
+            const busy = s.status === 'loading';
+            const unsupported = !sup.supported;
+
+            supportEl.textContent = unsupported ? 'WASM unavailable' : 'WASM ready';
+            supportEl.className = 'webllm-badge ' + (unsupported ? 'bad' : 'ok');
+
+            populatePairs();
+            const pairId = pairSel.value;
+            const entry = window.OpusMT.pairs().find((p) => p.id === pairId);
+            const cached = !!(entry && entry.cached);
+            const loaded = !!(entry && entry.loaded);
+
+            if (busy) {
+                stateEl.textContent = 'Downloading…';
+            } else if (loaded) {
+                stateEl.textContent = 'Loaded & ready offline';
+            } else if (cached) {
+                stateEl.textContent = 'Downloaded (ready offline)';
+            } else {
+                stateEl.textContent = 'Not downloaded';
+            }
+            stateEl.className = 'webllm-state' + ((cached || loaded) ? ' ok' : '');
+
+            downloadBtn.disabled = unsupported || busy || !pairId;
+            downloadBtn.textContent = cached ? 'Load into memory' : 'Download pair';
+            unloadBtn.disabled = busy || !s.loadedModels.length;
+            deleteBtn.disabled = busy || !cached;
+            pairSel.disabled = busy;
+
+            if (wrap && bar && textEl) {
+                wrap.hidden = !busy;
+                if (busy) {
+                    bar.style.width = `${Math.max(2, Math.min(100, s.progress || 0))}%`;
+                    textEl.textContent = s.line || 'Downloading…';
+                } else {
+                    bar.style.width = '0%';
+                    textEl.textContent = s.status === 'error' ? (s.error || '') : '';
+                }
+            }
+        };
+
+        pairSel.addEventListener('change', () => {
+            pairManuallyPicked = true;
+            render();
+        });
+
+        downloadBtn.addEventListener('click', async () => {
+            const pairId = pairSel.value;
+            if (!pairId) return;
+            try {
+                await window.OpusMT.downloadPair(pairId, (s) => render(s));
+                showToast(`${window.OpusMT.labelForPair(pairId)} is ready offline.`, 'success');
+            } catch (e) {
+                showToast(e?.message || 'Failed to download OPUS-MT pair.', 'error', 6000);
+                render();
+            }
+        });
+
+        unloadBtn.addEventListener('click', () => {
+            window.OpusMT.unload();
+            showToast('OPUS-MT model unloaded from memory.', 'info');
+            render();
+        });
+
+        deleteBtn.addEventListener('click', async () => {
+            const pairId = pairSel.value;
+            if (!pairId) return;
+            if (!confirm(`Delete the downloaded offline models for ${window.OpusMT.labelForPair(pairId)}? You will need to download them again.`)) return;
+            const removed = await window.OpusMT.removePair(pairId);
+            showToast(removed ? 'Offline OPUS-MT pair removed.' : 'Nothing to remove.', removed ? 'success' : 'warning');
+            render();
+        });
+
+        ['convLeftLang', 'convRightLang'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', () => render());
+        });
+
+        refreshOpusMtPanel = render;
+        void window.OpusMT.scanCache().then(() => render());
+        render();
+    }
+
     // ==== llama.cpp (GGUF) panel ========================================
     // The host owns this engine (downloads, llama-server); the app talks to its
     // own /api/gguf/* proxy, which forwards to the host's model service.
@@ -1347,6 +1489,7 @@
     // panel is visible, and each needs fresh state when the choice changes.
     function refreshEnginePanels() {
         if (refreshWebllmPanel) refreshWebllmPanel();
+        if (refreshOpusMtPanel) refreshOpusMtPanel();
         if (refreshOllamaPanel) refreshOllamaPanel();
         if (refreshGgufPanel) refreshGgufPanel();
     }
@@ -1580,9 +1723,9 @@
             .map(opt => opt.value);
         const engineOptions = enabledOptionValues(engineSel);
         const providerOptions = enabledOptionValues(providerSel);
-        let savedEngine = userSettings.translation_engine || (window.LT_PAGES_MODE ? 'llm' : 'libretranslate');
+        let savedEngine = userSettings.translation_engine || (window.LT_PAGES_MODE ? 'opus_mt' : 'libretranslate');
         if (window.LT_PAGES_MODE && !engineOptions.includes(savedEngine)) {
-            savedEngine = 'llm';
+            savedEngine = 'opus_mt';
         }
         const savedProvider = userSettings.translation_provider || providerOptions[0] || '';
 
@@ -1725,6 +1868,7 @@
                     void updateSetting('translation_model', modelSel.value);
                 }
                 initWebllmPanel();
+                initOpusMtPanel();
                 if (!window.LT_PAGES_MODE) {
                     initOllamaPanel();
                     initGgufPanel();
@@ -1732,6 +1876,7 @@
             });
         } else {
             initWebllmPanel();
+            initOpusMtPanel();
             if (!window.LT_PAGES_MODE) {
                 initOllamaPanel();
                 initGgufPanel();
@@ -2694,6 +2839,101 @@
         return result;
     }
 
+    function warnOfflineOpusFallback() {
+        const now = Date.now();
+        if ((now - lastOfflineOpusWarningAt) < 8000) return;
+        lastOfflineOpusWarningAt = now;
+        showToast('Server offline — using offline OPUS-MT model.', 'info', 3500);
+    }
+
+    async function translateWithOpusMtInBrowser({ side, text, srcLang, tgtLang, live, requestId, utteranceId = '', cachedOnly = false, fallbackLabel = '' }) {
+        if (!window.OpusMT) {
+            const fail = {
+                success: false,
+                error: 'The in-browser OPUS-MT module is not loaded.',
+                engine: 'opus_mt',
+            };
+            await handleSocketTranslation({
+                ...fail,
+                panel: side,
+                original_text: text,
+                source_language: srcLang,
+                target_language: tgtLang,
+                live_mode: !!live,
+                interim: false,
+                request_id: requestId,
+                utterance_id: utteranceId || undefined,
+            });
+            return fail;
+        }
+
+        const otherSide = side === 'left' ? 'right' : 'left';
+        const counterpartLang = document.getElementById(`conv${cap(otherSide)}Lang`)?.value || '';
+        const terms = await fetchGlossaryTerms(srcLang, tgtLang);
+        const result = await window.OpusMT.translate({
+            text,
+            sourceLanguage: srcLang,
+            targetLanguage: tgtLang,
+            counterpartLanguage: counterpartLang,
+            glossaryTerms: terms,
+            cachedOnly: !!cachedOnly,
+        });
+        if (result.success && fallbackLabel) {
+            result.engine = `${result.engine || 'opus_mt'} (${fallbackLabel})`;
+        }
+
+        const persisted = await persistClientTranslation({ side, text, result, srcLang, tgtLang, utteranceId });
+        await handleSocketTranslation({
+            ...result,
+            panel: side,
+            original_text: text,
+            source_language: result.source_language || srcLang,
+            target_language: result.target_language || tgtLang,
+            live_mode: !!live,
+            interim: false,
+            request_id: requestId,
+            utterance_id: utteranceId || undefined,
+            message_index: persisted && Number.isInteger(persisted.message_index)
+                ? persisted.message_index
+                : undefined,
+        });
+        return result;
+    }
+
+    async function tryOpusMtFallbackForPanel(panel, originalText, overrideTargetLang = '') {
+        if (!window.OpusMT || !originalText || !originalText.trim()) {
+            return { success: false, error: 'No cached OPUS-MT model available.' };
+        }
+        const otherSide = panel === 'left' ? 'right' : 'left';
+        const srcLang = document.getElementById(`conv${cap(panel)}Lang`)?.value || 'auto';
+        const tgtLang = overrideTargetLang || document.getElementById(`conv${cap(otherSide)}Lang`)?.value || 'en';
+        const counterpartLang = document.getElementById(`conv${cap(otherSide)}Lang`)?.value || '';
+        const usable = await window.OpusMT.canTranslate(srcLang, tgtLang, {
+            cachedOnly: true,
+            text: originalText,
+            counterpartLang,
+        });
+        if (!usable) {
+            return { success: false, error: 'No cached OPUS-MT model for this language pair.' };
+        }
+        const terms = await fetchGlossaryTerms(srcLang, tgtLang);
+        const result = await window.OpusMT.translate({
+            text: originalText,
+            sourceLanguage: srcLang,
+            targetLanguage: tgtLang,
+            counterpartLanguage: counterpartLang,
+            glossaryTerms: terms,
+            cachedOnly: true,
+        });
+        if (result && result.success) {
+            return {
+                ...result,
+                engine: 'opus_mt (fallback)',
+            };
+        }
+        return result || { success: false, error: 'OPUS-MT fallback failed.' };
+    }
+
     function isForceOfflineEnabled() {
         return !!(runtimeOfflineStatus.forceOffline || userSettings.force_offline);
     }
@@ -2847,6 +3087,19 @@
             engine: effectiveEngine, provider: effectiveProvider, model: effectiveModel,
         };
 
+        if (effectiveEngine === 'opus_mt') {
+            if (!isFinal) return;
+            const requestId = ++state.latestRequestId;
+            state.inFlightRequestId = requestId;
+            state.isInFlight = true;
+            void translateWithOpusMtInBrowser({
+                side, text, srcLang, tgtLang,
+                live: true, requestId, utteranceId,
+            });
+            sendBroadcastTranslations({ ...broadcastPayload, clientSide: true });
+            return;
+        }
+
         if (effectiveEngine === 'llm' && isClientSideProvider(effectiveProvider)) {
             // Interim text is already on screen; in-browser generation is slower
             // than a server round trip, so translate the finished utterance only.
@@ -2969,6 +3222,23 @@
             warnCloudDisabledIfNeeded();
         }
 
+        if (effectiveEngine === 'opus_mt') {
+            input.value = '';
+            const sourceBubble = addConvBubble(side, text, 'original');
+            const pending = addConvBubble(otherSide, 'Translating...', 'translated');
+            if (pending) pending.classList.add('is-translating');
+            const pendingId = `msg-${Date.now()}-${++pendingMessageSeq}`;
+            pendingTypedMessages.set(pendingId, { sourceBubble, side });
+            void translateWithOpusMtInBrowser({
+                side, text, srcLang, tgtLang,
+                live: false, requestId: pendingId,
+            }).finally(() => {
+                pendingTypedMessages.delete(pendingId);
+                if (pending) pending.remove();
+            });
+            return;
+        }
+
         if (effectiveEngine === 'llm' && isClientSideProvider(effectiveProvider)) {
             // No socket round trip: the model runs in this tab.
             input.value = '';
@@ -3037,11 +3307,17 @@
             }
 
             let effectiveResult = data;
-            if (!effectiveResult.success && !effectiveResult.interim) {
-                const fallback = await tryEdgeFallbackForPanel(panel, effectiveResult.original_text || '');
-                if (fallback.success) {
-                    effectiveResult = { ...effectiveResult, ...fallback, success: true };
-                    showToast('Using Edge Translator fallback', 'info', 2500);
+            if (!effectiveResult.success && !effectiveResult.interim && !String(effectiveResult.engine || '').startsWith('opus_mt')) {
+                const opusFallback = await tryOpusMtFallbackForPanel(panel, effectiveResult.original_text || '');
+                if (opusFallback.success) {
+                    effectiveResult = { ...effectiveResult, ...opusFallback, success: true };
+                    warnOfflineOpusFallback();
+                } else {
+                    const fallback = await tryEdgeFallbackForPanel(panel, effectiveResult.original_text || '');
+                    if (fallback.success) {
+                        effectiveResult = { ...effectiveResult, ...fallback, success: true };
+                        showToast('Using Edge Translator fallback', 'info', 2500);
+                    }
                 }
             }
 
@@ -3115,11 +3391,17 @@
         }
 
         let effectiveResult = data;
-        if (!effectiveResult.success) {
-            const fallback = await tryEdgeFallbackForPanel(panel, effectiveResult.original_text || '');
-            if (fallback.success) {
-                effectiveResult = { ...effectiveResult, ...fallback, success: true };
-                showToast('Using Edge Translator fallback', 'info', 2500);
+        if (!effectiveResult.success && !String(effectiveResult.engine || '').startsWith('opus_mt')) {
+            const opusFallback = await tryOpusMtFallbackForPanel(panel, effectiveResult.original_text || '');
+            if (opusFallback.success) {
+                effectiveResult = { ...effectiveResult, ...opusFallback, success: true };
+                warnOfflineOpusFallback();
+            } else {
+                const fallback = await tryEdgeFallbackForPanel(panel, effectiveResult.original_text || '');
+                if (fallback.success) {
+                    effectiveResult = { ...effectiveResult, ...fallback, success: true };
+                    showToast('Using Edge Translator fallback', 'info', 2500);
+                }
             }
         }
 
@@ -6896,11 +7178,18 @@
         broadcastRequests.set(requestId, { side, lang, isFinal, text, seq });
 
         if (payload.clientSide) {
-            void translateInBrowser({
-                side, text, srcLang, tgtLang: lang,
-                model: model || getProviderModelPreference(provider),
-                live: true, requestId, utteranceId,
-            });
+            if (engine === 'opus_mt') {
+                void translateWithOpusMtInBrowser({
+                    side, text, srcLang, tgtLang: lang,
+                    live: true, requestId, utteranceId,
+                });
+            } else {
+                void translateInBrowser({
+                    side, text, srcLang, tgtLang: lang,
+                    model: model || getProviderModelPreference(provider),
+                    live: true, requestId, utteranceId,
+                });
+            }
             return;
         }
 
@@ -6928,14 +7217,21 @@
     async function handleBroadcastTranslation(entry, data) {
         const targetState = setBroadcastState(entry.side, entry.lang);
         let effectiveResult = data;
-        if (!effectiveResult.success && !effectiveResult.interim) {
-            const srcLang = effectiveResult.source_language
-                || document.getElementById(`conv${cap(entry.side)}Lang`)?.value || 'auto';
-            const fallback = await translateWithEdgeFallback(
-                effectiveResult.original_text || entry.text || '', srcLang, entry.lang
+        if (!effectiveResult.success && !effectiveResult.interim && !String(effectiveResult.engine || '').startsWith('opus_mt')) {
+            const opusFallback = await tryOpusMtFallbackForPanel(
+                entry.side, effectiveResult.original_text || entry.text || '', entry.lang
             );
-            if (fallback.success) {
-                effectiveResult = { ...effectiveResult, ...fallback, success: true };
+            if (opusFallback.success) {
+                effectiveResult = { ...effectiveResult, ...opusFallback, success: true };
+            } else {
+                const srcLang = effectiveResult.source_language
+                    || document.getElementById(`conv${cap(entry.side)}Lang`)?.value || 'auto';
+                const fallback = await translateWithEdgeFallback(
+                    effectiveResult.original_text || entry.text || '', srcLang, entry.lang
+                );
+                if (fallback.success) {
+                    effectiveResult = { ...effectiveResult, ...fallback, success: true };
+                }
             }
         }
 

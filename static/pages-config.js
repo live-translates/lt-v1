@@ -4,7 +4,7 @@
  * Loaded before pages-remote.js, pages-backend.js and app.js.
  */
 window.LT_PAGES_MODE = true;
-window.LT_PAGES_ASSET_VERSION = "v1.1.14";
+window.LT_PAGES_ASSET_VERSION = "v1.1.18";
 window.LT_PAGES_DEFAULT_SETTINGS = {
     "ai_auto_correct": true,
     "force_offline": false,
@@ -15,7 +15,7 @@ window.LT_PAGES_DEFAULT_SETTINGS = {
     "provider_models": {
         "webllm": "Llama-3.2-1B-Instruct-q4f16_1-MLC"
     },
-    "translation_engine": "llm",
+    "translation_engine": "opus_mt",
     "translation_provider": "webllm",
     "translation_model": "Llama-3.2-1B-Instruct-q4f16_1-MLC",
     "live_translation": "stream",
@@ -665,7 +665,7 @@ window.LT_PAGES_CONFIG = {
     "current_user": null,
     "pages": {
         "edition": "github-pages",
-        "asset_version": "v1.1.14",
+        "asset_version": "v1.1.18",
         "storage": "browser",
         "notes": "Static GitHub Pages edition. In-browser capabilities and user-configured servers work from the browser; Live Translate server-only capabilities are locked."
     }

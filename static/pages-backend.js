@@ -232,7 +232,9 @@
         const base = defaultSettings();
         const providers = ((CFG.llm || {}).providers || {});
 
-        if (next.translation_engine !== 'libretranslate') next.translation_engine = 'llm';
+        if (next.translation_engine !== 'libretranslate' && next.translation_engine !== 'llm' && next.translation_engine !== 'opus_mt') {
+            next.translation_engine = 'opus_mt';
+        }
         if (!providers[next.translation_provider]) next.translation_provider = 'webllm';
         if (next.translation_provider === 'webllm') {
             const ids = webllmModelIds();
@@ -1540,6 +1542,46 @@
         return Array.isArray(placeholders) && placeholders.length > 0;
     }
 
+    async function tryOpusMtFallback(data, settings, originalResult) {
+        if (!window.OpusMT) return null;
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const forceOffline = !!settings.force_offline;
+        const unconfiguredLibre = data.engine === 'libretranslate'
+            && !String(settings.libretranslate_url || '').trim();
+        const shouldFallback = offline || forceOffline || unconfiguredLibre || (originalResult && originalResult.network_error);
+        if (!shouldFallback) return null;
+
+        try {
+            const usable = await window.OpusMT.canTranslate(data.source_language, data.target_language, {
+                cachedOnly: true,
+                text: data.text || '',
+                counterpartLang: data.target_language || '',
+            });
+            if (!usable) return null;
+        } catch (e) {
+            return null;
+        }
+
+        if (typeof window.showToast === 'function') {
+            window.showToast('Remote server unavailable \u2014 using the downloaded OPUS-MT model instead.', 'info', 4500);
+        }
+
+        const terms = glossaryContextTerms(data.source_language, data.target_language);
+        const result = await window.OpusMT.translate({
+            text: data.text || '',
+            sourceLanguage: data.source_language,
+            targetLanguage: data.target_language,
+            counterpartLanguage: data.target_language || '',
+            glossaryTerms: terms,
+            cachedOnly: true,
+        });
+        if (result && result.success) {
+            result.engine = 'opus_mt (fallback)';
+            return result;
+        }
+        return null;
+    }
+
     function handleSocketTranslate(payload) {
         const data = payload || {};
         const settings = getSettings();
@@ -1551,8 +1593,18 @@
         const finishWithFallback = async (result) => {
             let effective = result;
             if (!effective || !effective.success) {
-                const fallback = await tryWebllmFallback(data, settings, effective || {});
-                if (fallback) effective = fallback;
+                if (data.engine === 'libretranslate') {
+                    const opusFallback = await tryOpusMtFallback(data, settings, effective || {});
+                    if (opusFallback) effective = opusFallback;
+                }
+                if (!effective || !effective.success) {
+                    const webllmFallback = await tryWebllmFallback(data, settings, effective || {});
+                    if (webllmFallback) effective = webllmFallback;
+                }
+                if (!effective || !effective.success) {
+                    const opusFallback = await tryOpusMtFallback(data, settings, effective || {});
+                    if (opusFallback) effective = opusFallback;
+                }
             }
             if (!effective) effective = { success: false, error: 'Translation failed.' };
             const messageIndex = await persistSocketTranslation(data, effective);

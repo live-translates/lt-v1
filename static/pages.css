@@ -389,8 +389,8 @@
     }
 }
 
-/* The base settings grid pins .settings-card-full to column 2 rows 2-4.
-   The edition cards span both columns and flow in document order. */
+/* The edition cards span both columns of the settings grid below the
+   two .settings-col stacks and flow in document order. */
 #settingsModal .pages-external-card,
 #settingsModal .pages-server-card {
     grid-column: 1 / -1;
