@@ -2,7 +2,7 @@
 <html lang="en" data-lt-require-auth="false">
 <head>
     <meta charset="UTF-8">
-    <meta name="lt-asset-version" content="v1.1.18">
+    <meta name="lt-asset-version" content="v1.1.19">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Live Translate – Real-Time Voice & Text Translator</title>
     <meta name="description" content="Free, open-source real-time translation in your browser: dual-panel voice and text chat with speech-to-text, glossaries, and on-device WebLLM or your own LLM.">
@@ -32,14 +32,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Live Translate">
-    <link rel="manifest" href="manifest.json?v=v1.1.18">
+    <link rel="manifest" href="manifest.json?v=v1.1.19">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="static/icons/favicon.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="static/icons/favicon-32x32.png?v=v1.1.18">
-    <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png?v=v1.1.18">
-    <link rel="stylesheet" href="static/style.css?v=v1.1.18">
-    <link rel="stylesheet" href="static/pages.css?v=v1.1.18">
-    <script defer src="static/pwa.js?v=v1.1.18"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="static/icons/favicon-32x32.png?v=v1.1.19">
+    <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png?v=v1.1.19">
+    <link rel="stylesheet" href="static/style.css?v=v1.1.19">
+    <link rel="stylesheet" href="static/pages.css?v=v1.1.19">
+    <script defer src="static/pwa.js?v=v1.1.19"></script>
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -207,15 +207,15 @@
             <div class="ui-language-picker" data-ui-language-picker></div>
             <button class="hamburger-btn" id="hamburgerBtn" aria-label="Toggle menu" aria-expanded="false" aria-controls="headerMenu" title="Menu"><span data-icon="menu" data-icon-size="20"></span></button>
             <nav class="header-menu" id="headerMenu" aria-label="Main menu">
-                <label class="header-toggle">
+                <label class="header-toggle" title="Auto-Correct — only works when LLMs are connected and selected in the options">
                     <input type="checkbox" id="aiAutoCorrectHeader" title="Only works when LLMs are connected and selected in the options" />
-                    <span class="toggle-label"><span data-icon="sparkles"></span> Auto-Correct</span>
+                    <span class="toggle-label"><span data-icon="sparkles"></span><span class="btn-label">Auto-Correct</span></span>
                 </label>
                 <div id="authHeader" class="auth-header" style="display:none;"></div>
-                <button class="btn-secondary" id="openPresentationMode" title="Present the translated output on a fullscreen display for a wider audience"><span data-icon="present"></span> Present</button>
-                <button class="btn-secondary" id="openGlossaryModal" title="View the glossary"><span data-icon="book"></span> Glossary</button>
-                <button class="btn-secondary" id="openSettingsModal"><span data-icon="settings"></span> Settings</button>
-                <button class="btn-secondary" id="pwaInstallBtn" type="button" hidden title="Install Live Translate as an app. Works offline; download a WebLLM model in Settings to translate offline." aria-label="Install Live Translate app"><span data-icon="download"></span> Install app</button>
+                <button class="btn-secondary" id="openPresentationMode" title="Present the translated output on a fullscreen display for a wider audience" aria-label="Present"><span data-icon="present"></span><span class="btn-label">Present</span></button>
+                <button class="btn-secondary" id="openGlossaryModal" title="View the glossary" aria-label="Glossary"><span data-icon="book"></span><span class="btn-label">Glossary</span></button>
+                <button class="btn-secondary" id="openSettingsModal" title="Settings" aria-label="Settings"><span data-icon="settings"></span><span class="btn-label">Settings</span></button>
+                <button class="btn-secondary" id="pwaInstallBtn" type="button" hidden title="Install Live Translate as an app. Works offline; download a WebLLM model in Settings to translate offline." aria-label="Install Live Translate app"><span data-icon="download"></span><span class="btn-label">Install app</span></button>
             </nav>
         </div>
     </header>
@@ -934,21 +934,21 @@
     </div>
 
     
-    <script src="static/icons.js?v=v1.1.18"></script>
-    <script src="static/i18n-data.js?v=v1.1.18"></script>
-    <script src="static/i18n.js?v=v1.1.18"></script>
-    <script src="static/phonetics-kanji.js?v=v1.1.18"></script>
-    <script src="static/phonetics.js?v=v1.1.18"></script>
-    <script src="static/api-manager.js?v=v1.1.18"></script>
-    <script src="static/speech-manager.js?v=v1.1.18"></script>
-    <script src="static/keyboard-manager.js?v=v1.1.18"></script>
-    <script src="static/pages-config.js?v=v1.1.18"></script>
-    <script src="static/pages-remote.js?v=v1.1.18"></script>
-    <script src="static/pages-backend.js?v=v1.1.18"></script>
-    <script src="static/webllm.js?v=v1.1.18"></script>
-    <script src="static/opus-mt.js?v=v1.1.18"></script>
-    <script src="static/app.js?v=v1.1.18"></script>
-    <script src="static/auth-widget.js?v=v1.1.18"></script>
-    <script src="static/pages-ui.js?v=v1.1.18"></script>
+    <script src="static/icons.js?v=v1.1.19"></script>
+    <script src="static/i18n-data.js?v=v1.1.19"></script>
+    <script src="static/i18n.js?v=v1.1.19"></script>
+    <script src="static/phonetics-kanji.js?v=v1.1.19"></script>
+    <script src="static/phonetics.js?v=v1.1.19"></script>
+    <script src="static/api-manager.js?v=v1.1.19"></script>
+    <script src="static/speech-manager.js?v=v1.1.19"></script>
+    <script src="static/keyboard-manager.js?v=v1.1.19"></script>
+    <script src="static/pages-config.js?v=v1.1.19"></script>
+    <script src="static/pages-remote.js?v=v1.1.19"></script>
+    <script src="static/pages-backend.js?v=v1.1.19"></script>
+    <script src="static/webllm.js?v=v1.1.19"></script>
+    <script src="static/opus-mt.js?v=v1.1.19"></script>
+    <script src="static/app.js?v=v1.1.19"></script>
+    <script src="static/auth-widget.js?v=v1.1.19"></script>
+    <script src="static/pages-ui.js?v=v1.1.19"></script>
 </body>
 </html>

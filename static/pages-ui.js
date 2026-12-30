@@ -55,7 +55,7 @@
         const chip = document.createElement('span');
         chip.className = 'pages-lock-chip';
         chip.title = 'Accounts, sign-in, passkeys and per-user server storage require the Live Translate server.';
-        chip.innerHTML = `${icon('lock', 13)} Accounts \u2014 Requires server`;
+        chip.innerHTML = `${icon('lock', 13)}<span class="pages-lock-chip-text"><strong>Accounts</strong><span>Requires server</span></span>`;
         const authHeader = document.getElementById('authHeader');
         if (authHeader && authHeader.parentNode === menu) {
             menu.insertBefore(chip, authHeader);

@@ -89,15 +89,29 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
+    padding: 3px 10px;
+    height: 36px;
     border: 1px dashed var(--border-color);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-md);
     color: var(--text-muted);
-    font-size: 0.78rem;
-    line-height: 1.2;
+    font-size: 0.66rem;
+    line-height: 1.15;
     white-space: nowrap;
     cursor: default;
     user-select: none;
+    flex: 0 0 auto;
+}
+
+.pages-lock-chip-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pages-lock-chip-text strong {
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    font-weight: 600;
 }
 
 .pages-lock-badge,
@@ -375,6 +389,21 @@
 
     .pages-inline-actions {
         justify-content: flex-start;
+    }
+}
+
+@media (max-width: 760px) {
+    .header-menu .pages-lock-chip {
+        width: 100%;
+        max-width: none;
+        padding: 6px 10px;
+    }
+
+    .header-menu .pages-lock-chip-text {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: baseline;
     }
 }
 

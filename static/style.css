@@ -109,6 +109,7 @@ body:has(> .app-main) {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--spacing-md);
     padding: var(--spacing-xs) var(--spacing-md);
     min-height: 64px;
     background: var(--bg-secondary);
@@ -117,15 +118,21 @@ body:has(> .app-main) {
     z-index: 100;
 }
 
-.header-left { display: flex; align-items: center; align-self: stretch; gap: var(--spacing-md); }
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    flex: 1 1 auto;
+    min-width: 0;
+}
 
 .app-title {
     font-size: 1.25rem;
     font-weight: 700;
     display: flex;
     align-items: center;
-    height: 60%;
     gap: var(--spacing-sm);
+    min-width: 0;
 }
 
 .app-title-text {
@@ -134,7 +141,8 @@ body:has(> .app-main) {
     border-radius: var(--radius-sm);
     padding: 0 2px;
     white-space: nowrap;
-    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .app-title-text.is-editing {
@@ -143,9 +151,8 @@ body:has(> .app-main) {
 }
 
 .title-logo-wrap {
-    height: 95%;
-    max-height: 70px;
-    width: auto;
+    height: 36px;
+    width: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -179,7 +186,9 @@ body:has(> .app-main) {
 .header-right {
     display: flex;
     align-items: center;
-    gap: var(--spacing-lg);
+    gap: var(--spacing-sm);
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 /* Hamburger menu button (hidden on desktop, shown on mobile) */
@@ -187,8 +196,8 @@ body:has(> .app-main) {
     display: none;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     font-size: 1.5rem;
     line-height: 1;
     background: var(--bg-tertiary);
@@ -196,6 +205,7 @@ body:has(> .app-main) {
     border-radius: var(--radius-md);
     color: var(--text-primary);
     cursor: pointer;
+    flex-shrink: 0;
     transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -213,10 +223,58 @@ body:has(> .app-main) {
 .header-menu {
     display: flex;
     align-items: center;
-    gap: var(--spacing-lg);
+    gap: var(--spacing-sm);
+    min-width: 0;
 }
 
-@media (max-width: 900px) {
+.header-menu > .btn-secondary {
+    min-height: 36px;
+    padding: 0 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Compact square icon-only buttons on medium screens before switching to the hamburger menu. */
+@media (max-width: 1180px) and (min-width: 761px) {
+    .header-right,
+    .header-menu {
+        gap: 6px;
+    }
+
+    .header-menu > .btn-secondary {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        padding: 0;
+        gap: 0;
+    }
+
+    .header-menu > .btn-secondary .btn-label,
+    .header-menu .header-toggle .btn-label {
+        display: none;
+    }
+
+    .header-menu .header-toggle {
+        padding: 0 8px;
+        gap: 5px;
+    }
+
+    .header-menu .auth-chip {
+        max-width: 132px;
+        padding: 0 8px;
+    }
+
+    .header-right .ui-language-trigger {
+        padding: 0 8px;
+        gap: 5px;
+    }
+
+    .header-right .ui-language-value {
+        max-width: 4.5rem;
+    }
+}
+
+@media (max-width: 760px) {
     .hamburger-btn {
         display: inline-flex;
     }
@@ -255,18 +313,26 @@ body:has(> .app-main) {
     .header-menu .auth-header {
         width: 100%;
     }
+
+    .header-menu .auth-chip {
+        width: 100%;
+        max-width: none;
+        justify-content: space-between;
+    }
 }
 
 .header-toggle {
     display: flex;
     align-items: center;
-    gap: var(--spacing-sm);
+    gap: 6px;
+    min-height: 36px;
     cursor: pointer;
     user-select: none;
-    padding: 0.35rem 0.75rem;
+    padding: 0 10px;
     border-radius: var(--radius-md);
     background: var(--bg-tertiary);
     border: 1px solid var(--border-color);
+    flex-shrink: 0;
     transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -287,6 +353,9 @@ body:has(> .app-main) {
 }
 
 .toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: 0.875rem;
     color: var(--text-primary);
     white-space: nowrap;
@@ -2667,7 +2736,21 @@ body.show-phonetics .msg-phonetic:not([hidden]) {
 
 .auth-header { align-items: center; }
 .auth-chip-wrap { position: relative; }
-.auth-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.auth-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 0 10px;
+    max-width: 175px;
+    white-space: nowrap;
+}
+.auth-chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
 .auth-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
 .auth-chip .auth-icon:last-child { color: var(--text-muted); }
 .auth-menu {
@@ -3263,7 +3346,7 @@ body svg {
     gap: 5px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 760px) {
     /* Mobile menu rows are full-width left-aligned lists. */
     .header-menu .btn-secondary,
     .header-menu .header-toggle {
